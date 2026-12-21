@@ -120,11 +120,13 @@
     row.className = "favorite-item";
     imageWrap.className = "favorite-item__image";
     imageWrap.href = href;
-    image.src = item.image;
+    imageWrap.setAttribute("aria-label", item.title);
     image.alt = "";
     image.loading = "lazy";
     image.decoding = "async";
     imageWrap.appendChild(image);
+    row.style.setProperty("--tint", window.VSTORE_ART.tint(item));
+    window.VSTORE_ART.setIcon(image, item);
 
     content.className = "favorite-item__content";
     title.className = "favorite-item__title";
@@ -189,7 +191,7 @@
     ui.trigger.setAttribute("aria-expanded", "true");
     document.body.classList.add("favorites-open");
     window.setTimeout(function () {
-      ui.close.focus();
+      if (ui.layer.classList.contains("is-open")) ui.close.focus();
     }, 60);
   }
 
@@ -275,12 +277,12 @@
       '<button class="favorites-layer__backdrop" type="button" tabindex="-1" aria-label="Закрыть избранное" data-favorites-close></button>' +
       '<aside class="favorites-panel" role="dialog" aria-modal="true" aria-labelledby="favorites-title">' +
         '<header class="favorites-panel__head">' +
-          '<div><p>Быстрый доступ</p><h2 id="favorites-title">Избранное</h2><span data-favorites-summary>Сохраняйте товары сердечком</span></div>' +
+          '<div><h2 id="favorites-title">Избранное</h2><span data-favorites-summary>Сохраняйте товары сердечком</span></div>' +
           '<button class="favorites-panel__close" type="button" aria-label="Закрыть избранное" data-favorites-close>×</button>' +
         '</header>' +
         '<div class="favorites-panel__body">' +
           '<div class="favorites-empty" data-favorites-empty>' +
-            '<span class="favorites-empty__icon" aria-hidden="true">♡</span>' +
+            '<span class="favorites-empty__icon" aria-hidden="true">' + trigger.querySelector('svg').outerHTML + '</span>' +
             '<strong>Пока ничего нет</strong>' +
             '<p>Нажмите сердечко на товаре, чтобы быстро вернуться к нему позже.</p>' +
             '<a class="btn favorites-empty__link" href="catalog.html">Открыть каталог</a>' +

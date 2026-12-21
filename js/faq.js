@@ -6,6 +6,8 @@
   var empty = document.getElementById("faq-empty");
   var activeCategory = "all";
   var animationMs = 300;
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var openedBySearch = null;
 
   function normalize(value) {
     return value.toLowerCase().trim();
@@ -58,38 +60,28 @@
       return;
     }
 
-    if (shouldOpen) {
-      if (item.open && answer.style.height === "auto") return;
+    clearTimeout(item.faqTimer);
+    cancelAnimationFrame(item.faqFrame);
+    item.faqExpanded = shouldOpen;
 
-      item.open = true;
-      answer.style.height = "0px";
-      answer.style.opacity = "0";
-
-      requestAnimationFrame(function () {
-        answer.style.height = answer.scrollHeight + "px";
-        answer.style.opacity = "1";
-      });
-
-      window.setTimeout(function () {
-        if (item.open) answer.style.height = "auto";
-      }, animationMs);
-
+    if (reducedMotion.matches || item.classList.contains("is-hidden")) {
+      item.open = shouldOpen;
+      answer.style.height = shouldOpen ? "auto" : "0px";
+      answer.style.opacity = shouldOpen ? "1" : "0";
       return;
     }
 
-    if (!item.open) return;
-
-    answer.style.height = answer.scrollHeight + "px";
-    answer.style.opacity = "1";
-
-    requestAnimationFrame(function () {
-      answer.style.height = "0px";
-      answer.style.opacity = "0";
+    var startHeight = item.open ? answer.getBoundingClientRect().height : 0;
+    item.open = true;
+    answer.style.height = startHeight + "px";
+    item.faqFrame = requestAnimationFrame(function () {
+      answer.style.height = shouldOpen ? answer.scrollHeight + "px" : "0px";
+      answer.style.opacity = shouldOpen ? "1" : "0";
+      item.faqTimer = window.setTimeout(function () {
+        item.open = shouldOpen;
+        if (shouldOpen) answer.style.height = "auto";
+      }, animationMs);
     });
-
-    window.setTimeout(function () {
-      item.open = false;
-    }, animationMs);
   }
 
   function bindAccordion() {
@@ -99,7 +91,8 @@
 
       summary.addEventListener("click", function (event) {
         event.preventDefault();
-        setItemOpen(item, !item.open);
+        if (item === openedBySearch) openedBySearch = null;
+        setItemOpen(item, !(item.faqExpanded ?? item.open));
       });
     });
   }
@@ -161,8 +154,15 @@
       if (visible) visibleItems.push(item);
     });
 
-    if (query && visibleItems.length === 1) {
-      setItemOpen(visibleItems[0], true);
+    var first = visibleItems[0];
+    var reveal = query && first && (visibleItems.length === 1 || !normalize(first.faqQuestion).includes(query));
+    if (openedBySearch && (!reveal || first !== openedBySearch)) {
+      setItemOpen(openedBySearch, false);
+      openedBySearch = null;
+    }
+    if (reveal && !(first.faqExpanded ?? first.open)) {
+      setItemOpen(first, true);
+      openedBySearch = first;
     }
 
     if (empty) empty.hidden = !(query && visibleItems.length === 0);

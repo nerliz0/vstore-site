@@ -796,8 +796,33 @@
       });
     }
 
-    update();
+    var requested = new URLSearchParams(location.search).get("game");
+    var match = requested && gamesSourceList.find(function (game) {
+      return gameKey(game) === requested;
+    });
+    if (match) selectGame(match);
+    else {
+      update();
+      if (location.hash === "#keys") root.scrollIntoView({ block: "start" });
+    }
   }
+
+  window.VSTORE_LOAD_GAMES = async function () {
+    var games = await loadKeyGames(KEY_CONFIGS.steam);
+    return games.map(function (game) {
+      var editions = getGameEditions(game);
+      return {
+        title: game.title,
+        aliases: game.aliases,
+        image: resolveCoverUrl(game.cover),
+        accentRgb: game.accent,
+        editionCount: game.editions && game.editions.length,
+        region: (editions[0] && editions[0].region) || game.region,
+        priceFrom: game.priceLabel || (editions[0] && editions[0].priceLabel),
+        href: "product.html?item=steam&game=" + encodeURIComponent(gameKey(game))
+      };
+    });
+  };
 
   async function init() {
     var root = document.querySelector("[data-steam-keys]");

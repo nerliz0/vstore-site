@@ -199,11 +199,13 @@
     row.dataset.cartItem = item.id;
     imageWrap.className = "cart-item__image";
     imageWrap.href = productUrl;
-    image.src = item.image;
+    imageWrap.setAttribute("aria-label", item.title);
     image.alt = "";
     image.loading = "lazy";
     image.decoding = "async";
     imageWrap.appendChild(image);
+    row.style.setProperty("--tint", window.VSTORE_ART.tint(item));
+    window.VSTORE_ART.setIcon(image, item);
 
     content.className = "cart-item__content";
     heading.className = "cart-item__heading";
@@ -308,7 +310,7 @@
     ui.trigger.setAttribute("aria-expanded", "true");
     document.body.classList.add("cart-open");
     window.setTimeout(function () {
-      ui.close.focus();
+      if (ui.layer.classList.contains("is-open")) ui.close.focus();
     }, 60);
   }
 
@@ -347,14 +349,14 @@
       '<button class="cart-layer__backdrop" type="button" tabindex="-1" aria-label="Закрыть корзину" data-cart-close></button>' +
       '<aside class="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cart-title">' +
         '<header class="cart-panel__head">' +
-          '<div><p>Ваш заказ</p><h2 id="cart-title">Корзина</h2><span data-cart-summary>0 товаров</span></div>' +
+          '<div><h2 id="cart-title">Корзина</h2><span data-cart-summary>0 товаров</span></div>' +
           '<button class="cart-panel__close" type="button" aria-label="Закрыть корзину" data-cart-close>×</button>' +
         '</header>' +
         '<div class="cart-panel__body">' +
           '<div class="cart-empty" data-cart-empty>' +
-            '<span class="cart-empty__icon" aria-hidden="true">+</span>' +
+            '<span class="cart-empty__icon" aria-hidden="true">' + trigger.querySelector('svg').outerHTML + '</span>' +
             '<strong>Корзина пока пуста</strong>' +
-            '<p>Выберите регион и позицию в карточке товара.</p>' +
+            '<p>Выберите товар в каталоге и добавьте его в корзину.</p>' +
           '</div>' +
           '<div class="cart-list" data-cart-list hidden></div>' +
         '</div>' +

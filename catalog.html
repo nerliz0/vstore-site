@@ -4,106 +4,114 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#08080d" />
+  <meta name="theme-color" content="#101014" />
   <meta name="description" content="Каталог Vstore — цифровые товары, игры, подписки, подарочные карты и пополнение." />
   <title>Каталог — Vstore</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=20260917-1" />
-  <link rel="stylesheet" href="css/catalog.css?v=20260917-1" />
+  <link rel="stylesheet" href="css/store.css" />
+  <link rel="stylesheet" href="css/storefront.css?v=5" />
+  <link rel="stylesheet" href="css/catalog.css?v=20261222-2" />
 </head>
 
-<body>
-  <div class="bg-glow" aria-hidden="true">
-    <div class="bg-grid"></div>
-    <div class="bg-noise"></div>
-    <div class="bg-glow__orb bg-glow__orb--1"></div>
-    <div class="bg-glow__orb bg-glow__orb--2"></div>
-    <div class="bg-glow__orb bg-glow__orb--3"></div>
-    <div class="bg-particles">
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-    </div>
-    <div class="bg-flow-lines">
-      <span></span>
-      <span></span>
-      <span></span>
-    </div>
-    <div class="bg-geometry">
-      <span></span>
-      <span></span>
-      <span></span>
-    </div>
-  </div>
-
+<body class="catalog-page storefront">
+  <div class="snow" aria-hidden="true"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 42 32">
+      <path fill="#9873fa" d="M0 2h13l9 19-6 10z"/>
+      <path fill="#c6afff" d="M16 31 30 2h12L27 31z"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  </svg>
   <header class="header">
-    <a href="index.html" class="header__logo" aria-label="Vstore — на главную">
-      <img src="assets/brand/logo.svg" alt="Vstore" width="160" height="48" />
-    </a>
-    <nav class="header__nav">
-      <a href="catalog.html" class="header__link" aria-current="page">Каталог</a>
-      <a href="faq.html" class="header__link">FAQ</a>
-      <a href="https://t.me/MenagerVstore" class="header__link header__link--cta" data-telegram>Telegram</a>
-    </nav>
+    <a class="wordmark" href="index.html" aria-label="Vstore — на главную"><svg aria-hidden="true"><use href="#mark"/></svg>Vstore</a>
+    <a class="browse" href="index.html"><svg aria-hidden="true"><use href="#arrow"/></svg>Главная</a>
+    <form class="finder" action="catalog.html" role="search">
+      <button aria-label="Искать"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+      <input id="catalog-search" type="search" name="q" placeholder="Игры, подписки и карты" aria-label="Игры, подписки и карты" autocomplete="off" />
+    </form>
+    <a class="help" href="faq.html">Помощь с покупкой</a>
   </header>
+  <main class="shop">
+    <section class="quick" aria-label="Быстрое пополнение">
+      <button type="button" data-quick="steam" aria-controls="topup" aria-expanded="false">
+        <img src="assets/home/steam-print.svg" alt="" />
+        <strong>Баланс<br>Steam</strong>
+        <span>Пополнить <svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </button>
+      <button type="button" data-quick="telegram" aria-controls="topup" aria-expanded="false">
+        <img src="assets/home/telegram-print.svg" alt="" />
+        <strong>Telegram<br>Stars</strong>
+        <span>Купить <svg aria-hidden="true"><use href="#arrow"/></svg></span>
+      </button>
+    </section>
+    <div id="topup" hidden>
+      <section class="steam-topup steam-topup--catalog" data-steam-topup data-steam-context="catalog" hidden aria-label="Пополнение сервисов"></section>
+    </div>
 
-  <main class="catalog-page">
-    <section class="catalog-shell section scene">
-      <div class="container catalog-shell__inner">
-        <section class="catalog-hero catalog-hero--image" aria-label="Каталог Vstore">
-          <img src="assets/catalog/catalog-hero.png" alt="Каталог Vstore. Цифровые товары: игры, подписки и подарочные карты." />
-          <div class="catalog-hero__sparkles" aria-hidden="true">
-            <span></span><span></span><span></span><span></span><span></span><span></span>
-            <span></span><span></span><span></span><span></span><span></span><span></span>
-          </div>
-        </section>
-
-        <section class="steam-topup steam-topup--catalog reveal" data-steam-topup data-steam-context="catalog" hidden aria-label="Быстрое пополнение Steam"></section>
-
-        <section class="catalog-tools" aria-label="Поиск и фильтры каталога">
-          <label class="catalog-search">
-            <span aria-hidden="true">⌕</span>
-            <span class="sr-only">Поиск по каталогу</span>
-            <input id="catalog-search" type="search" placeholder="Найти Fortnite..." autocomplete="off" />
-          </label>
-
-          <div class="catalog-filters" role="group" aria-label="Категории товаров">
-            <button class="catalog-filter is-active" type="button" data-catalog-filter="all" aria-pressed="true">Все</button>
-            <button class="catalog-filter" type="button" data-catalog-filter="games" aria-pressed="false">Игры</button>
-            <button class="catalog-filter" type="button" data-catalog-filter="subs" aria-pressed="false">Подписки</button>
-            <button class="catalog-filter" type="button" data-catalog-filter="cards" aria-pressed="false">Карты</button>
-            <button class="catalog-filter" type="button" data-catalog-filter="topup" aria-pressed="false">Пополнение</button>
-          </div>
-        </section>
-
-        <section class="catalog-results" aria-label="Категории каталога">
-          <p class="sr-only" data-catalog-status aria-live="polite"></p>
-          <div class="catalog-results__grid" data-catalog-grid></div>
-
-          <div class="catalog-empty is-hidden" data-catalog-empty>
-            <h2>Ничего не найдено</h2>
-            <p>Попробуйте изменить запрос или категорию.</p>
-          </div>
-        </section>
+    <section class="catalog-tools" aria-label="Каталог товаров">
+      <div class="catalog-heading">
+        <h1>Каталог</h1>
+        <span data-catalog-status aria-live="polite"></span>
+        <label class="sorting">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4"/></svg>
+          <select aria-label="Сортировка" id="catalog-sort">
+            <option value="default">По умолчанию</option>
+            <option value="low">Сначала дешевле</option>
+            <option value="high">Сначала дороже</option>
+            <option value="name">По названию</option>
+          </select>
+        </label>
+      </div>
+      <div class="catalog-filters" role="group" aria-label="Категории товаров">
+        <button class="catalog-filter is-active" type="button" data-catalog-filter="all" aria-pressed="true">Все</button>
+        <button class="catalog-filter" type="button" data-catalog-filter="games" aria-pressed="false">Игры</button>
+        <button class="catalog-filter" type="button" data-catalog-filter="subs" aria-pressed="false">Подписки</button>
+        <button class="catalog-filter" type="button" data-catalog-filter="cards" aria-pressed="false">Карты</button>
+        <button class="catalog-filter" type="button" data-catalog-filter="topup" aria-pressed="false">Пополнения</button>
+        <a href="product.html?item=steam#keys">Ключи Steam <svg aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
     </section>
+    <section class="catalog-results" aria-label="Товары">
+      <div class="catalog-results__grid" data-catalog-grid aria-busy="true">
+        <i></i><i></i><i></i><i></i>
+      </div>
+      <div class="catalog-empty is-hidden" data-catalog-empty>
+        <h2>Ничего не найдено</h2>
+        <p>Попробуйте изменить запрос или категорию.</p>
+        <button type="button" data-reset>Сбросить фильтры</button>
+      </div>
+    </section>
+
+    <footer id="contact">
+      <a class="wordmark" href="index.html" aria-label="Vstore — на главную"><svg aria-hidden="true"><use href="#mark"/></svg>Vstore</a>
+      <nav aria-label="Контакты">
+        <a href="https://t.me/Vstore3" data-channel>Канал Vstore</a>
+        <a href="https://t.me/MenagerVstore" data-telegram>Менеджер</a>
+        <a href="https://t.me/VstoreSupportBot" data-support>Поддержка</a>
+      </nav>
+      <button class="snow-switch" type="button" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.3L6.5 6M20 14l-4 .3 1.5 3.7M4 14l4 .3L6.5 18M20 10l-4-.3L17.5 6"/></svg>
+        Снег
+      </button>
+      <small>© Vstore <span id="year">2026</span></small>
+    </footer>
   </main>
 
-  <script src="js/config.js?v=20260917-1"></script>
-  <script src="js/products-data.js?v=20260917-1"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase-config.js?v=20260917-1"></script>
-  <script src="js/supabase-products.js?v=20260917-1"></script>
-  <script src="js/cart.js?v=20260917-1"></script>
-  <script src="js/favorites.js?v=20260917-1"></script>
-  <script src="js/steam-topup.js?v=20260917-1"></script>
-  <script src="js/main.js?v=20260917-1"></script>
-  <script src="js/catalog.js?v=20260917-1"></script>
+  <script defer src="js/config.js?v=20260917-1"></script>
+  <script defer src="js/products-data.js?v=20260917-1"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/supabase-config.js?v=20260917-1"></script>
+  <script defer src="js/supabase-products.js?v=20260917-1"></script>
+  <script defer src="js/storefront.js?v=5"></script>
+  <script defer src="js/cart.js?v=5"></script>
+  <script defer src="js/favorites.js?v=5"></script>
+  <script defer src="js/steam-topup.js?v=5"></script>
+  <script defer src="js/main.js?v=5"></script>
+  <script defer src="js/catalog.js?v=20261222-2"></script>
 </body>
 
 </html>

@@ -57,24 +57,20 @@
     widget.className = "support-widget";
     widget.setAttribute("data-support-widget", "");
     widget.innerHTML =
-      '<button class="support-widget__trigger" type="button" aria-label="Открыть поддержку" aria-haspopup="dialog" aria-expanded="false" data-support-open>' +
-        '<img src="assets/footer/final-icon-support.png" alt="" width="340" height="340" decoding="async" />' +
-        '<span class="support-widget__status" aria-hidden="true"></span>' +
+      '<button class="store-help" type="button" aria-label="Открыть поддержку" aria-haspopup="dialog" aria-expanded="false" data-support-open>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 0 1-12 8.5L3 21l1.5-5A9 9 0 1 1 21 11Z"/><path d="M8 11h.1m3.9 0h.1m3.9 0h.1"/></svg>' +
+        '<span>Помощь</span>' +
       '</button>' +
       '<div class="support-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="support-modal-title" data-support-modal>' +
         '<button class="support-modal__backdrop" type="button" tabindex="-1" aria-hidden="true" data-support-close></button>' +
         '<div class="support-modal__dialog">' +
           '<button class="support-modal__close" type="button" aria-label="Закрыть" data-support-close>×</button>' +
-          '<div class="support-modal__brand" aria-hidden="true">' +
-            '<img src="assets/footer/final-icon-support.png" alt="" width="340" height="340" decoding="async" />' +
-          '</div>' +
-          '<p class="support-modal__eyebrow">Vstore Support</p>' +
           '<h2 id="support-modal-title">Нужна помощь?</h2>' +
-          '<p class="support-modal__lead">Выберите удобный способ быстро найти ответ.</p>' +
+          '<p class="support-modal__lead">Поищите ответ в FAQ или напишите нам в Telegram.</p>' +
           '<div class="support-modal__choices">' +
             '<a class="support-modal__choice" href="faq.html" data-support-faq>' +
               '<span class="support-modal__choice-icon" aria-hidden="true">?</span>' +
-              '<span><strong>Ознакомиться с FAQ</strong><small>Оплата, заказы, гарантии и аккаунты</small></span>' +
+              '<span><strong>Частые вопросы</strong><small>Оплата, заказы, гарантии и аккаунты</small></span>' +
               '<i aria-hidden="true">→</i>' +
             '</a>' +
             '<a class="support-modal__choice support-modal__choice--primary" href="' + supportUrl + '" target="_blank" rel="noopener noreferrer">' +
@@ -320,6 +316,8 @@
       if (!sameOrigin || !samePath || !sameSearch) return;
 
       event.preventDefault();
+      if (link.closest(".cart-panel")) window.VSTORE_CART.close();
+      if (link.closest(".favorites-panel")) window.VSTORE_FAVORITES.close();
       window.scrollTo({
         top: 0,
         left: 0,
@@ -373,6 +371,28 @@
     updateScroll();
   }
 
+  function initStoreNavigation() {
+    var header = document.querySelector(".header");
+    var mobile = window.matchMedia("(max-width: 760px)");
+    var dock = document.createElement("nav");
+    dock.className = "dock";
+    dock.setAttribute("aria-label", "Магазин");
+    dock.innerHTML =
+      '<a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/></svg>Главная</a>' +
+      '<a href="catalog.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Каталог</a>';
+    if (document.body.classList.contains("home-page")) dock.firstChild.setAttribute("aria-current", "page");
+    if (document.querySelector("[data-catalog-grid]")) dock.lastChild.setAttribute("aria-current", "page");
+    header.after(dock);
+
+    function placeActions() {
+      var target = mobile.matches ? dock : header;
+      target.append(document.querySelector(".header-favorites"), document.querySelector(".header-cart"), document.querySelector(".store-help"));
+    }
+
+    placeActions();
+    mobile.addEventListener("change", placeActions);
+  }
+
   function start() {
     var year = document.getElementById("year");
     if (year) year.textContent = new Date().getFullYear();
@@ -384,6 +404,7 @@
     }).catch(hydrateFeaturedProducts);
     initHeroIntro();
     initSupportWidget();
+    initStoreNavigation();
     initScrollReveal();
     initCurrentPageScroll();
     initParallax();

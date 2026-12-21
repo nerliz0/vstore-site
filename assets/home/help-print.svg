@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 252" fill="none">
+  <defs>
+    <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse">
+      <circle r="1.5" cx="3" cy="3" fill="#352764"/>
+    </pattern>
+    <path id="bubble" d="M56 0H147C186 0 205 23 205 59V86C205 121 183 141 148 141H94L45 176L52 141C21 139 0 120 0 86V56C0 23 19 0 56 0Z"/>
+    <path id="spark" d="M0 -22Q2 -2 17 0Q2 3 0 22Q-3 3 -17 0Q-2 -3 0 -22Z"/>
+  </defs>
+  <ellipse cx="243" cy="131" rx="206" ry="78" transform="rotate(-23 243 131)" fill="url(#dots)" opacity=".32"/>
+  <g stroke="#211934" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="translate(68 58) rotate(-10)">
+      <use href="#bubble" x="4" y="9" fill="#211934"/>
+      <use href="#bubble" fill="#fff9ee"/>
+      <path d="M76 53C76 24 126 21 126 50C126 68 101 67 101 84" stroke-width="17"/>
+      <circle cx="101" cy="108" r="8" fill="#211934"/>
+    </g>
+    <g transform="translate(407 98) rotate(12) scale(-.84 .78)">
+      <use href="#bubble" x="-4" y="9" fill="#211934"/>
+      <use href="#bubble" fill="#ffb675"/>
+      <path d="M14 79V54Q14 15 56 15H89" stroke="#ffe0ad" stroke-width="6"/>
+      <g fill="#211934">
+        <circle cx="62" cy="72" r="10"/><circle cx="102" cy="72" r="10"/><circle cx="142" cy="72" r="10"/>
+      </g>
+    </g>
+    <g fill="#fff7c6" stroke-width="3">
+      <use href="#spark" x="41" y="157"/>
+      <use href="#spark" x="409" y="57"/>
+      <use href="#spark" transform="translate(192 212) scale(.66)"/>
+    </g>
+    <path d="M301 66l12-27m4 38 29-19M57 94 32 84m38-8L51 54"/>
+  </g>
+</svg>

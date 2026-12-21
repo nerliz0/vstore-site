@@ -4,78 +4,51 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#08080d" />
+  <meta name="theme-color" content="#101014" />
   <meta name="description" content="FAQ Vstore — ответы на частые вопросы по заказам, оплате, выдаче и гарантии." />
   <title>FAQ — Vstore</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=20260917-1" />
-  <link rel="stylesheet" href="css/faq.css?v=20260917-1" />
+  <link rel="stylesheet" href="css/store.css" />
+  <link rel="stylesheet" href="css/storefront.css?v=5" />
+  <link rel="stylesheet" href="css/faq.css?v=5" />
 </head>
 
-<body>
-  <div class="bg-glow" aria-hidden="true">
-    <div class="bg-grid"></div>
-    <div class="bg-noise"></div>
-    <div class="bg-glow__orb bg-glow__orb--1"></div>
-    <div class="bg-glow__orb bg-glow__orb--2"></div>
-    <div class="bg-glow__orb bg-glow__orb--3"></div>
-    <div class="bg-particles">
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-    </div>
-    <div class="bg-flow-lines">
-      <span></span>
-      <span></span>
-      <span></span>
-    </div>
-    <div class="bg-geometry">
-      <span></span>
-      <span></span>
-      <span></span>
-    </div>
-  </div>
-
+<body class="storefront">
+  <div class="snow" aria-hidden="true"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 42 32">
+      <path fill="#9873fa" d="M0 2h13l9 19-6 10z"/>
+      <path fill="#c6afff" d="M16 31 30 2h12L27 31z"/>
+    </symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  </svg>
   <header class="header">
-    <a href="index.html" class="header__logo" aria-label="Vstore — на главную">
-      <img src="assets/brand/logo.svg" alt="Vstore" width="160" height="48" />
-    </a>
-    <nav class="header__nav">
-      <a href="catalog.html" class="header__link">Каталог</a>
-      <a href="faq.html" class="header__link" aria-current="page">FAQ</a>
-      <a href="https://t.me/MenagerVstore" class="header__link header__link--cta" data-telegram>Telegram</a>
-    </nav>
+    <a class="wordmark" href="index.html" aria-label="Vstore — на главную"><svg aria-hidden="true"><use href="#mark"/></svg>Vstore</a>
+    <a class="browse" href="catalog.html"><svg aria-hidden="true"><use href="#grid"/></svg>Каталог</a>
+    <form class="finder" action="catalog.html" role="search">
+      <button aria-label="Искать"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+      <input type="search" name="q" placeholder="Игры, подписки и карты" aria-label="Игры, подписки и карты" autocomplete="off" />
+    </form>
+    <a class="help" href="https://t.me/VstoreSupportBot" data-support>Поддержка</a>
   </header>
-
-  <main class="faq-page">
-    <section class="faq-doc section scene">
-      <div class="container faq-doc__inner">
-        <nav class="faq-doc__breadcrumbs" aria-label="Навигация">
-          <a href="index.html">Vstore</a>
-          <span aria-hidden="true">/</span>
-          <span>FAQ</span>
-        </nav>
-
+  <main class="shop faq-page">
+    <section class="faq-doc">
+      <div class="faq-doc__inner">
         <div class="faq-doc__head">
-          <p class="section__eyebrow">Vstore Help</p>
-          <h1 class="faq-doc__title">FAQ</h1>
-          <p class="faq-doc__lead">
-            Ответы на популярные вопросы по заказам, подпискам, подарочным картам, оплате и гарантии.
-          </p>
+          <h1>Частые вопросы</h1>
+          <label class="faq-doc__search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <span class="sr-only">Поиск по вопросам и ответам</span>
+            <input id="faq-search" type="search" placeholder="Найти ответ" autocomplete="off" />
+          </label>
         </div>
 
-        <div class="faq-doc__tools" aria-label="Фильтры FAQ">
-          <label class="faq-doc__search">
-            <span aria-hidden="true">⌕</span>
-            <span class="sr-only">Поиск по вопросам и ответам</span>
-            <input id="faq-search" type="search" placeholder="Поиск ответа..." autocomplete="off" />
-          </label>
-
+        <div class="faq-doc__tools">
           <div class="faq-doc__tabs" role="group" aria-label="Категории FAQ">
             <button class="faq-doc__tab is-active" type="button" data-faq-tab="all" aria-pressed="true">Все <span class="faq-doc__tab-count"></span></button>
             <button class="faq-doc__tab" type="button" data-faq-tab="general" aria-pressed="false">Общие <span class="faq-doc__tab-count"></span></button>
@@ -263,7 +236,6 @@
         <div class="faq-doc__empty" id="faq-empty" hidden>
           <strong>Ничего не найдено.</strong>
           <p>Попробуйте изменить запрос или напишите в поддержку.</p>
-          <a href="https://t.me/VstoreSupportBot" class="btn btn--ghost" data-support>Написать в поддержку</a>
         </div>
 
         <div class="faq-doc__cta">
@@ -271,18 +243,33 @@
             <h2>Не нашли ответа?</h2>
             <p>Напишите боту поддержки — обычно отвечаем в течение 5–15 минут.</p>
           </div>
-          <a href="https://t.me/VstoreSupportBot" class="btn btn--hero" data-support>
+          <a href="https://t.me/VstoreSupportBot" class="shop-button" data-support>
             Написать в поддержку
           </a>
         </div>
       </div>
     </section>
+
+    <footer id="contact">
+      <a class="wordmark" href="index.html" aria-label="Vstore — на главную"><svg aria-hidden="true"><use href="#mark"/></svg>Vstore</a>
+      <nav aria-label="Контакты">
+        <a href="https://t.me/Vstore3" data-channel>Канал Vstore</a>
+        <a href="https://t.me/MenagerVstore" data-telegram>Менеджер</a>
+        <a href="https://t.me/VstoreSupportBot" data-support>Поддержка</a>
+      </nav>
+      <button class="snow-switch" type="button" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.3L6.5 6M20 14l-4 .3 1.5 3.7M4 14l4 .3L6.5 18M20 10l-4-.3L17.5 6"/></svg>
+        Снег
+      </button>
+      <small>© Vstore <span id="year">2026</span></small>
+    </footer>
   </main>
-  <script src="js/config.js?v=20260917-1"></script>
-  <script src="js/cart.js?v=20260917-1"></script>
-  <script src="js/favorites.js?v=20260917-1"></script>
-  <script src="js/main.js?v=20260917-1"></script>
-  <script src="js/faq.js?v=20260917-1"></script>
+  <script defer src="js/config.js?v=20260917-1"></script>
+  <script defer src="js/storefront.js?v=5"></script>
+  <script defer src="js/cart.js?v=5"></script>
+  <script defer src="js/favorites.js?v=5"></script>
+  <script defer src="js/main.js?v=5"></script>
+  <script defer src="js/faq.js?v=5"></script>
 </body>
 
 </html> 

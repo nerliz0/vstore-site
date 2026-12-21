@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -180 1440 1080" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".6">
+      <stop stop-color="#fff0d4"/><stop offset=".54" stop-color="#ffd19d"/><stop offset="1" stop-color="#ff9f87"/>
+    </linearGradient>
+    <linearGradient id="wing" x2="1" y2="1">
+      <stop stop-color="#acfcff"/><stop offset="1" stop-color="#169afa"/>
+    </linearGradient>
+    <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(22)">
+      <circle cx="3" cy="3" r="1.5" fill="#933745"/>
+    </pattern>
+    <path id="star" d="M-8-88Q0-106 9-88L32-35 88-29Q108-27 93-13L50 24 61 80Q64 99 47 89L0 59-50 86Q-66 95-62 78L-50 23-91-17Q-105-32-86-34L-30-37Z"/>
+    <g id="sticker" stroke-linejoin="round">
+      <use href="#star" transform="translate(3 7)" fill="#c35a30" stroke="#fffced" stroke-width="23"/>
+      <use href="#star" transform="translate(3 7)" stroke="#452341" stroke-width="7" fill="#e88130"/>
+      <use href="#star" fill="#ffce36" stroke="#452341" stroke-width="6"/>
+      <path d="m-49 14 29-34L0-77l-19 53-61 1Zm10 5 36 27 50 31-47-17-52 27Z" fill="#ffe999"/>
+      <path d="m-56 70 13-54 15 8Zm87-91 46 2-36 33 12 60L1 46Z" fill="url(#dots)" opacity=".55"/>
+      <path d="m-59-22 35-3 17-44" stroke="#fff9cd" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <path id="plane" d="M681 325 1335 134 1077 552 956 437 834 510 865 367Z"/>
+    <path id="spark" d="M0-36Q2-3 26 0Q2 4 0 36Q-3 3-26 0Q-3-3 0-36Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0-180h1440V900H0z"/>
+  <circle cx="1134" cy="332" r="355" fill="#f99776" opacity=".6"/>
+  <circle cx="1134" cy="332" r="355" fill="url(#dots)" opacity=".32"/>
+  <g stroke="#fff6de">
+    <path d="M-30 718 871 499M36 920 1465 74" stroke-width="13"/>
+    <path d="M-40 684 810 485M0 923 1457 58M92 923l1373-778" stroke-width="3"/>
+  </g>
+  <g stroke-linecap="round" stroke-linejoin="round" transform="translate(-8 33)">
+    <path d="M-20 663C256 568 578 763 698 559 781 414 582 381 616 507 634 583 826 515 948 363" stroke="#50304c" stroke-dasharray="14 14" stroke-width="5"/>
+    <path d="M693 392 823 396M731 423l65-5m413 67 83-119m-26 79 42-69" stroke="#553151" stroke-width="6"/>
+    <use href="#plane" transform="translate(8 20)" fill="#b94848" opacity=".75"/>
+    <use href="#plane" fill="#fffcf2" stroke="#fffcf2" stroke-width="32"/>
+    <use href="#plane" fill="url(#wing)" stroke="#182445" stroke-width="7"/>
+    <path d="m865 367 470-233-414 259-87 117Z" fill="#278bd6" stroke="#182445" stroke-width="5"/>
+    <path d="m834 510 87-117 35 44Z" fill="#235395" stroke="#182445" stroke-width="5"/>
+    <path d="m921 393 414-259-258 418Z" fill="#5ac4ff" stroke="#182445" stroke-width="6"/>
+    <path d="m936 396 360-237-309 281Z" fill="#a0eaff"/>
+    <path d="m1071 530 2-92 202-224Z" fill="#238bde"/>
+    <path d="m709 324 564-169-444 171-9 24Z" fill="#d2fbff"/>
+    <path d="m996 449 63 65m-347-190 465-136" stroke="#fffdf3" stroke-width="5"/>
+    <path d="m1355 91 17-30m5 43 41-15m-38 44 31 5" stroke="#46213c" stroke-width="8"/>
+    <use href="#sticker" transform="translate(895 227) rotate(-14) scale(1.13)"/>
+    <use href="#sticker" transform="translate(702 400) rotate(15) scale(.5)"/>
+    <use href="#sticker" transform="translate(1236 440) rotate(13) scale(.65)"/>
+    <g fill="#fffdf2">
+      <use href="#spark" transform="translate(713 219)"/>
+      <use href="#spark" transform="translate(762 194) scale(.45)"/>
+      <use href="#spark" transform="translate(1004 112) scale(.82)"/>
+      <use href="#spark" transform="translate(965 549) scale(.92)"/>
+      <use href="#spark" transform="translate(1310 343)"/>
+    </g>
+  </g>
+</svg>

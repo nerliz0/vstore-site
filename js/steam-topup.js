@@ -133,8 +133,8 @@
         '<div class="steam-topup__services" aria-label="Пополнение сервисов">' +
           '<p>Пополнение сервисов</p>' +
           '<div class="steam-topup__service-list">' +
-            '<button class="steam-topup__service is-active" type="button" data-topup-service="steam"><img src="' + STEAM_SERVICE_ICON + '" alt="" width="24" height="24" loading="lazy" decoding="async" /><strong>Steam</strong></button>' +
-            '<button class="steam-topup__service" type="button" data-topup-service="telegram"><img src="' + TELEGRAM_SERVICE_ICON + '" alt="" width="24" height="24" loading="lazy" decoding="async" /><strong>Telegram</strong></button>' +
+            '<button class="steam-topup__service is-active" type="button" aria-pressed="true" data-topup-service="steam"><img src="' + STEAM_SERVICE_ICON + '" alt="" width="24" height="24" loading="lazy" decoding="async" /><strong>Steam</strong></button>' +
+            '<button class="steam-topup__service" type="button" aria-pressed="false" data-topup-service="telegram"><img src="' + TELEGRAM_SERVICE_ICON + '" alt="" width="24" height="24" loading="lazy" decoding="async" /><strong>Telegram</strong></button>' +
           '</div>' +
         '</div>' +
         '<div class="steam-topup__form">' +
@@ -316,8 +316,11 @@
       root.classList.toggle("is-telegram-topup", activeService === "telegram");
 
       serviceButtons.forEach(function (button) {
-        button.classList.toggle("is-active", button.dataset.topupService === activeService);
+        var selected = button.dataset.topupService === activeService;
+        button.classList.toggle("is-active", selected);
+        button.setAttribute("aria-pressed", String(selected));
       });
+      root.dispatchEvent(new Event("topupchange"));
 
       if (activeService === "telegram") {
         if (amountLabel) amountLabel.textContent = "Звёзды";
@@ -488,8 +491,12 @@
       }
     });
 
-    renderQuickButtons();
-    update();
+    if (new URLSearchParams(location.search).get("service") === "stars") {
+      setService("telegram");
+    } else {
+      renderQuickButtons();
+      update();
+    }
   }
 
   function init() {

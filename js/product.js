@@ -93,7 +93,8 @@
 
     block.className = "product-price-group";
     list.className = "product-price-list";
-    title.textContent = group.title;
+    title.textContent = group.title === product.title || group.title === "Основные позиции"
+      ? "Выберите вариант" : group.title;
     block.appendChild(title);
 
     group.rows.forEach(function (row) {
@@ -404,11 +405,6 @@
     setText("[data-order-price]", optionPrice);
     renderOrderNote(optionDetails, optionName);
 
-    if (orderImage) {
-      orderImage.src = product.image;
-      orderImage.alt = product.title;
-    }
-
     var orderLink = document.querySelector("[data-order-link]");
     if (orderLink) orderLink.href = buildTelegramLink(optionName, optionPrice);
 
@@ -436,7 +432,7 @@
     if (priceLayout) priceLayout.classList.remove("has-order");
 
     setText("[data-order-product]", product.title);
-    setText("[data-order-name]", "Выберите позицию из прайса");
+    setText("[data-order-name]", "Выберите вариант");
     setText("[data-order-price]", product.priceFrom || "—");
 
     var note = document.querySelector("[data-order-note]");
@@ -456,14 +452,13 @@
   }
 
   function updateMetadata() {
-    var title = product.title + " — купить в Vstore";
+    var title = document.title;
     var description = product.description + " Цена " + product.priceFrom + ". Оформление через Telegram.";
     var metaDescription = document.querySelector('meta[name="description"]');
     var canonical = document.querySelector('link[rel="canonical"]');
     var productUrl = new URL("product.html?item=" + product.slug, window.location.href).href;
     var imageUrl = new URL(product.image, window.location.href).href;
 
-    document.title = title;
     if (metaDescription) metaDescription.setAttribute("content", description);
     if (canonical) canonical.setAttribute("href", productUrl);
 
@@ -481,33 +476,40 @@
     });
   }
 
-  setText("[data-product-title]", product.title);
-  setText("[data-product-category]", product.category);
   setText("[data-product-description]", product.description);
   setText("[data-product-guarantee]", product.guarantee || "Гарантия после выдачи");
 
   var panel = document.querySelector("[data-product-panel]");
   if (product.accent) document.documentElement.style.setProperty("--product-accent", product.accent);
   if (product.accentRgb) document.documentElement.style.setProperty("--product-accent-rgb", product.accentRgb);
-  if (panel) {
-    panel.dataset.productWatermark = product.watermark || product.title;
-    if (product.accent) panel.style.setProperty("--product-accent", product.accent);
-    if (product.accentRgb) panel.style.setProperty("--product-accent-rgb", product.accentRgb);
-  }
-
+  var topup = document.querySelector("[data-steam-topup]");
+  var actions = document.querySelector(".product-actions");
   var image = document.querySelector("[data-product-image]");
-  if (image) {
-    image.src = product.image;
-    image.alt = product.title;
+
+  function updateHeading() {
+    var stars = topup && topup.classList.contains("is-telegram-topup");
+    var service = stars ? products.find(function (item) {
+      return item.slug === "telegram-premium";
+    }) || { slug: "telegram-premium", title: "Telegram", image: "assets/catalog/tg.jpeg" } : product;
+
+    var heading = stars ? "Telegram Stars" : product.title;
+    document.title = heading + " — купить в Vstore";
+    setText("[data-product-title]", heading);
+    setText("[data-product-category]", product.category);
+    if (panel) panel.style.setProperty("--tint", window.VSTORE_ART.tint(service));
+    if (image) window.VSTORE_ART.setIcon(image, service);
+    if (actions && window.VSTORE_FAVORITES) {
+      actions.replaceChildren(window.VSTORE_FAVORITES.createToggle(service, { inline: true, label: true }));
+      window.VSTORE_FAVORITES.refresh();
+    }
   }
 
-  if (orderImage) {
-    orderImage.src = product.image;
-    orderImage.alt = product.title;
-  }
+  updateHeading();
+  if (topup) topup.addEventListener("topupchange", updateHeading);
+  if (orderImage) window.VSTORE_ART.setIcon(orderImage, product);
 
   setText("[data-order-product]", product.title);
-  setText("[data-order-name]", "Выберите позицию из прайса");
+  setText("[data-order-name]", "Выберите вариант");
   setText("[data-order-price]", product.priceFrom || "—");
 
   var tags = document.querySelector("[data-product-tags]");
@@ -548,6 +550,7 @@
     }
   } else {
     renderPriceGroups(product.prices);
+    if (!prices.childElementCount) priceLayout.hidden = true;
   }
 
   var order = document.querySelector("[data-product-order]");
@@ -570,15 +573,6 @@
       if (body) body.hidden = isOpen;
       if (icon) icon.textContent = isOpen ? "↓" : "↑";
     });
-  }
-
-  var actions = document.querySelector(".product-actions");
-  if (actions && window.VSTORE_FAVORITES && typeof window.VSTORE_FAVORITES.createToggle === "function") {
-    actions.appendChild(window.VSTORE_FAVORITES.createToggle(product, {
-      inline: true,
-      label: true
-    }));
-    window.VSTORE_FAVORITES.refresh();
   }
 
   var addCart = document.querySelector("[data-add-cart]");

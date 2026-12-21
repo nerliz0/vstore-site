@@ -4,300 +4,130 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#08080d" />
+  <meta name="theme-color" content="#101014" />
   <meta name="description" content="Vstore — цифровые товары, игровые сервисы и подписки с ручной выдачей через Telegram." />
   <title>Vstore — игры, подписки и пополнения</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=20260917-1" />
+  <link rel="stylesheet" href="css/store.css" />
+  <link rel="stylesheet" href="css/storefront.css?v=5" />
+  <link rel="stylesheet" href="css/home.css?v=4" />
 </head>
 
-<body class="home-page">
-  <div class="bg-glow" aria-hidden="true">
-    <div class="bg-grid"></div>
-    <div class="bg-noise"></div>
-    <div class="bg-glow__orb bg-glow__orb--1"></div>
-    <div class="bg-glow__orb bg-glow__orb--2"></div>
-    <div class="bg-glow__orb bg-glow__orb--3"></div>
-    <div class="bg-particles">
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span><span></span>
-    </div>
-    <div class="bg-flow-lines">
-      <span></span>
-      <span></span>
-      <span></span>
-    </div>
-    <div class="bg-geometry">
-      <span></span>
-      <span></span>
-      <span></span>
-    </div>
-  </div>
-
+<body class="home-page storefront">
+  <div class="snow" aria-hidden="true"></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 42 32">
+      <path fill="#9873fa" d="M0 2h13l9 19-6 10z"/>
+      <path fill="#c6afff" d="M16 31 30 2h12L27 31z"/>
+    </symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  </svg>
   <header class="header">
-    <a href="#" class="header__logo" aria-label="Vstore — на главную">
-      <img src="assets/brand/logo.svg" alt="Vstore" width="160" height="48" />
-    </a>
-    <nav class="header__nav">
-      <a href="catalog.html" class="header__link">Каталог</a>
-      <a href="faq.html" class="header__link">FAQ</a>
-      <a href="https://t.me/MenagerVstore" class="header__link header__link--cta" data-telegram>Telegram</a>
-    </nav>
+    <a class="wordmark" href="#" aria-label="Vstore — на главную"><svg aria-hidden="true"><use href="#mark"/></svg>Vstore</a>
+    <a class="browse" href="catalog.html"><svg aria-hidden="true"><use href="#grid"/></svg>Каталог</a>
+    <form class="finder" action="catalog.html" role="search">
+      <button aria-label="Искать"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+      <input type="search" name="q" placeholder="Игры, подписки и карты" aria-label="Игры, подписки и карты" autocomplete="off" />
+      <div class="matches" hidden></div>
+    </form>
+    <a class="help" href="faq.html">Помощь с покупкой</a>
   </header>
-
   <main>
-    <section class="hero section scene" id="hero">
-      <div class="container hero__inner">
-        <div class="hero__copy">
-          <p class="hero__eyebrow"><span aria-hidden="true"></span> Vstore работает</p>
-          <h1 class="hero__title">
-            <span>Игры,</span>
-            <span>подписки и</span>
-            <span>пополнения</span>
-            <em>без лишней возни</em>
-          </h1>
-          <p class="hero__subtitle">Выбирайте нужную позицию, а мы проверим заказ и поможем с выдачей в Telegram.</p>
-
-          <div class="hero__actions" aria-label="Быстрые действия">
-            <a href="catalog.html" class="hero__action hero__action--primary">
-              <span>Открыть каталог</span>
-              <i aria-hidden="true">→</i>
-            </a>
-            <a href="product.html?item=steam" class="hero__action">
-              <span>Пополнить Steam</span>
-              <i aria-hidden="true">↗</i>
-            </a>
-            <a href="product.html?item=telegram-premium" class="hero__action">
-              <span>Купить Stars</span>
-              <i aria-hidden="true">↗</i>
-            </a>
+    <div class="shop">
+      <h1 class="sr-only">Vstore — игры, подписки и пополнения</h1>
+      <section class="campaign" aria-label="Предложения" aria-roledescription="Карусель">
+        <a class="promo current" href="product.html?item=steam" data-item="steam">
+          <img src="assets/home/steam-print.svg" alt="" fetchpriority="high" />
+          <div><small>Пополнение по логину</small><h2>Баланс<br>Steam</h2>
+            <span>Пополнить <svg aria-hidden="true"><use href="#arrow"/></svg></span>
           </div>
-
-          <div class="hero__service-note" aria-label="Информация о заказе">
-            <span><i class="hero__service-icon hero__service-icon--shield" aria-hidden="true">◇</i> Ручная проверка</span>
-            <span><i class="hero__service-icon hero__service-icon--bolt" aria-hidden="true">ϟ</i> Обычно 5–15 минут</span>
-            <span><i class="hero__service-icon hero__service-icon--chat" aria-hidden="true">•••</i> Помощь в Telegram</span>
+        </a>
+        <a class="promo stars" href="product.html?item=steam&amp;service=stars" data-item="steam" inert>
+          <img src="assets/home/telegram-print.svg" alt="" decoding="async" fetchpriority="low" />
+          <div><small>По имени пользователя</small><h2>Telegram<br>Stars</h2>
+            <span>Купить звёзды <svg aria-hidden="true"><use href="#arrow"/></svg></span>
           </div>
+        </a>
+        <a class="promo games" href="catalog.html?filter=games" inert>
+          <img src="assets/home/sky-games.webp" alt="" decoding="async" fetchpriority="low" />
+          <div><small>Каталог</small><h2>Выбери<br>игру</h2>
+            <span>Выбрать игру <svg aria-hidden="true"><use href="#arrow"/></svg></span>
+          </div>
+        </a>
+        <div class="transport">
+          <button class="pause" aria-label="Остановить показ"></button>
+          <div class="steps"></div>
+          <button class="back" aria-label="Предыдущий баннер"><svg><use href="#arrow"/></svg></button>
+          <button class="next" aria-label="Следующий баннер"><svg><use href="#arrow"/></svg></button>
         </div>
+      </section>
 
-        <div class="hero__showcase" aria-labelledby="hero-showcase-title">
-          <div class="hero__showcase-head">
-            <div>
-              <span class="hero__showcase-label">Выбор покупателей</span>
-              <h2 id="hero-showcase-title">Сейчас берут</h2>
-            </div>
-            <a href="catalog.html">Все товары <span aria-hidden="true">→</span></a>
-          </div>
+      <nav class="shortcuts" aria-label="Категории">
+        <a href="catalog.html?filter=games">Игры</a>
+        <a href="catalog.html?filter=subs">Подписки</a>
+        <a href="catalog.html?filter=topup">Пополнения</a>
+        <a href="catalog.html?filter=cards">Карты</a>
+        <a href="product.html?item=steam&amp;service=stars" data-item="steam">Stars</a>
+      </nav>
 
-          <div class="hero__products">
-            <a class="hero-product hero-product--featured hero-product--steam" href="product.html?item=steam" aria-label="Пополнить баланс Steam">
-              <img src="assets/home/storefront/cards/steam-topup.jpg" alt="" width="2880" height="1111" fetchpriority="high" decoding="async" />
-            </a>
+      <section class="shelf" data-games aria-busy="true">
+        <h2>Ключи Steam <a href="product.html?item=steam#keys">Все игры <svg aria-hidden="true"><use href="#arrow"/></svg></a></h2>
+        <div class="rail"><i></i><i></i><i></i><i></i></div>
+      </section>
+      <section class="shelf" id="prices" aria-busy="true">
+        <h2>Популярное <a href="catalog.html">Весь каталог <svg aria-hidden="true"><use href="#arrow"/></svg></a></h2>
+        <div class="rail"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </section>
 
-            <a class="hero-product hero-product--telegram" href="product.html?item=telegram-premium" aria-label="Купить Telegram Premium">
-              <img src="assets/home/storefront/cards/telegram-premium.jpg" alt="" width="1985" height="792" decoding="async" />
-            </a>
-
-            <a class="hero-product hero-product--stars" href="product.html?item=telegram-premium" aria-label="Купить Telegram Stars">
-              <img src="assets/home/storefront/cards/telegram-stars.jpg" alt="" width="1986" height="792" decoding="async" />
-            </a>
-
-            <a class="hero-product hero-product--discord" href="product.html?item=discord" aria-label="Купить Discord Nitro">
-              <img src="assets/home/storefront/cards/discord-nitro.jpg" alt="" width="1986" height="792" loading="lazy" decoding="async" />
-            </a>
-
-            <a class="hero-product hero-product--gta" href="product.html?item=rockstar" aria-label="Купить GTA V">
-              <img src="assets/home/storefront/cards/gta-v.jpg" alt="" width="1986" height="792" loading="lazy" decoding="async" />
-            </a>
-
-            <a class="hero-product hero-product--rdr" href="product.html?item=rockstar" aria-label="Купить Red Dead Redemption 2">
-              <img src="assets/home/storefront/cards/rdr-2.jpg" alt="" width="1986" height="792" loading="lazy" decoding="async" />
-            </a>
-
-            <a class="hero-product hero-product--fortnite" href="product.html?item=fortnite" aria-label="Купить товары Fortnite">
-              <img src="assets/home/storefront/cards/fortnite.jpg" alt="" width="1986" height="792" loading="lazy" decoding="async" />
-            </a>
-          </div>
-        </div>
+      <div class="guide">
+        <section id="how">
+          <h2>Как купить</h2>
+          <ol>
+            <li><strong>Соберите заказ</strong>Выберите игру или сервис, проверьте регион и добавьте товар в корзину.</li>
+            <li><strong>Отправьте заявку в Telegram</strong>Откройте корзину и отправьте менеджеру готовое сообщение.</li>
+            <li><strong>Оплатите и получите товар</strong>Менеджер проверит наличие, подтвердит сумму и поможет с получением.</li>
+          </ol>
+          <a href="faq.html">Вопросы и ответы <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        </section>
+        <a id="reviews" href="https://t.me/Vstoreviews" data-reviews>
+          <h2>Отзывы<br>покупателей</h2>
+          <span>Читать в Telegram <svg aria-hidden="true"><use href="#arrow"/></svg></span>
+          <img src="assets/reviews/pravo-2.avif" alt="" width="1086" height="1448" loading="lazy" decoding="async" />
+          <img src="assets/reviews/pravo-1.avif" alt="" width="1086" height="1448" loading="lazy" decoding="async" />
+        </a>
       </div>
-    </section>
-
-    <section class="how section scene" id="how">
-      <div class="container reveal">
-        <div class="how__head reveal-item">
-          <h2 class="section__title section__title--sm">Как это работает</h2>
-        </div>
-        <div class="how__steps">
-          <article class="how__step reveal-item">
-            <span class="how__num">01</span>
-            <div class="how__icon"><img src="assets/how/how-cart.png" alt="" width="350" height="335" loading="lazy" decoding="async" /></div>
-            <h3 class="how__step-title">Выберите товар</h3>
-            <p class="how__step-text">Найдите нужный продукт в каталоге.</p>
-          </article>
-          <article class="how__step reveal-item">
-            <span class="how__num">02</span>
-            <div class="how__icon"><img src="assets/how/how-chat.png" alt="" width="335" height="325" loading="lazy" decoding="async" /></div>
-            <h3 class="how__step-title">Напишите в Telegram</h3>
-            <p class="how__step-text">Откроется Telegram с готовым сообщением.</p>
-          </article>
-          <article class="how__step reveal-item">
-            <span class="how__num">03</span>
-            <div class="how__icon"><img src="assets/how/how-card.png" alt="" width="330" height="285" loading="lazy" decoding="async" /></div>
-            <h3 class="how__step-title">Оплатите заказ</h3>
-            <p class="how__step-text">Менеджер подтвердит наличие и стоимость.</p>
-          </article>
-          <article class="how__step reveal-item">
-            <span class="how__num">04</span>
-            <div class="how__icon how__icon--bolt"><img src="assets/how/how-bolt.png" alt="" width="255" height="360" loading="lazy" decoding="async" /></div>
-            <h3 class="how__step-title">Получите товар</h3>
-            <p class="how__step-text">Выдача в указанный срок.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="reviews section scene" id="reviews">
-      <div class="container reviews__layout reveal-group">
-        <div class="reviews__content">
-          <span class="about__line reveal-item" aria-hidden="true"></span>
-          <p class="section__eyebrow reveal-item">Отзывы клиентов</p>
-          <h2 class="reviews__title reveal-item">Что о нас говорят клиенты</h2>
-          <p class="reviews__text reveal-item">После каждого заказа мы просим покупателей оставить честный отзыв. Все сообщения публикуются в Telegram без изменений.</p>
-          <a href="https://t.me/Vstoreviews" class="btn reviews__btn reveal-item" data-reviews>
-            <span>Посмотреть все отзывы в Telegram</span>
-            <span class="reviews__btn-arrow" aria-hidden="true">→</span>
-          </a>
-          <span class="about__line about__line--bottom reveal-item" aria-hidden="true"></span>
-        </div>
-        <div class="reviews__visual reveal-item" aria-hidden="true">
-          <div class="reviews__halo"></div>
-          <div class="reviews__phone-stack">
-            <figure class="reviews__phone reviews__phone--back"><img src="assets/reviews/pravo-2.avif" alt="" width="1086" height="1448" loading="lazy" decoding="async" /></figure>
-            <figure class="reviews__phone reviews__phone--front"><img src="assets/reviews/pravo-1.avif" alt="" width="1086" height="1448" loading="lazy" decoding="async" /></figure>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="prices section section--catalog scene" id="prices">
-      <div class="container">
-        <div class="catalog-preview reveal" aria-label="Самые популярные товары">
-          <div class="catalog-preview__head reveal-item">
-            <span class="about__line" aria-hidden="true"></span>
-            <h2 class="catalog-preview__title">Популярные товары</h2>
-          </div>
-
-          <div class="catalog-preview__grid">
-            <a class="catalog-product reveal-item" href="catalog.html" data-featured-product="fortnite">
-              <figure class="catalog-product__media">
-                <picture>
-                  <source media="(max-width: 640px)" srcset="assets/catalog/fort.jpeg" />
-                  <img src="assets/catalog/fort.jpeg" alt="Fortnite Crew" width="1463" height="1075" loading="lazy" decoding="async" />
-                </picture>
-              </figure>
-              <div class="catalog-product__body">
-                <h3>Fortnite Crew</h3>
-                <p>от 299 ₽</p>
-                <span class="catalog-product__action">Смотреть <i aria-hidden="true">→</i></span>
-              </div>
-            </a>
-
-            <a class="catalog-product reveal-item" href="catalog.html" data-featured-product="discord">
-              <figure class="catalog-product__media">
-                <picture>
-                  <source media="(max-width: 640px)" srcset="assets/catalog/ds.jpeg" />
-                  <img src="assets/catalog/ds.jpeg" alt="Discord Nitro" width="1455" height="1081" loading="lazy" decoding="async" />
-                </picture>
-              </figure>
-              <div class="catalog-product__body">
-                <h3>Discord Nitro</h3>
-                <p>от 179 ₽</p>
-                <span class="catalog-product__action">Смотреть <i aria-hidden="true">→</i></span>
-              </div>
-            </a>
-
-            <a class="catalog-product reveal-item" href="catalog.html" data-featured-product="psn">
-              <figure class="catalog-product__media">
-                <picture>
-                  <source media="(max-width: 640px)" srcset="assets/catalog/psn.jpeg" />
-                  <img src="assets/catalog/psn.jpeg" alt="PlayStation Gift Card" width="224" height="165" loading="lazy" decoding="async" />
-                </picture>
-              </figure>
-              <div class="catalog-product__body">
-                <h3>PlayStation Gift Card</h3>
-                <p>от 539 ₽</p>
-                <span class="catalog-product__action">Смотреть <i aria-hidden="true">→</i></span>
-              </div>
-            </a>
-
-            <a class="catalog-product catalog-product--all reveal-item" href="catalog.html">
-              <div class="catalog-product__media catalog-product__media--all" aria-hidden="true"><span>+</span></div>
-              <div class="catalog-product__body">
-                <h3>Весь каталог</h3>
-                <small>Игры • подписки • карты • пополнения<br>все доступные позиции</small>
-                <span class="catalog-product__action">Открыть <i aria-hidden="true">→</i></span>
-              </div>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="brand-final section scene" id="contact">
-      <div class="container brand-final__layout reveal-group">
-        <div class="brand-final__content">
-          <span class="about__line reveal-item" aria-hidden="true"></span>
-          <h2 class="brand-final__title reveal-item">Vstore</h2>
-          <p class="brand-final__subtitle reveal-item">Digital Marketplace</p>
-          <p class="brand-final__lead reveal-item">Покупка цифровых товаров, игровых сервисов и подписок без лишних сложностей.</p>
-
-          <div class="brand-final__links reveal-item" aria-label="Полезные ссылки Vstore">
-            <a class="brand-final__link" href="https://t.me/Vstore3" data-channel>
-              <span class="brand-final__icon" aria-hidden="true"><img src="assets/footer/final-icon-channel.png" alt="" width="380" height="360" loading="lazy" decoding="async" /></span>
-              <span><strong>Telegram Channel</strong><small>Новости • скидки • новинки</small></span>
-            </a>
-            <a class="brand-final__link" href="https://t.me/Vstoreviews" data-reviews>
-              <span class="brand-final__icon" aria-hidden="true"><img src="assets/footer/final-icon-reviews.png" alt="" width="320" height="350" loading="lazy" decoding="async" /></span>
-              <span><strong>Reviews</strong><small>Отзывы покупателей</small></span>
-            </a>
-            <a class="brand-final__link" href="https://t.me/VstoreSupportBot" data-support>
-              <span class="brand-final__icon" aria-hidden="true"><img src="assets/footer/final-icon-support.png" alt="" width="340" height="340" loading="lazy" decoding="async" /></span>
-              <span><strong>Support</strong><small>@VstoreSupportBot</small></span>
-            </a>
-            <a class="brand-final__link" href="https://t.me/MenagerVstore" data-telegram>
-              <span class="brand-final__icon" aria-hidden="true"><img src="assets/footer/final-icon-order.png" alt="" width="340" height="360" loading="lazy" decoding="async" /></span>
-              <span><strong>Заказать</strong><small>@MenagerVstore</small></span>
-            </a>
-          </div>
-
-          <a href="https://t.me/MenagerVstore" class="btn btn--hero brand-final__cta reveal-item" data-telegram>Написать в Telegram</a>
-          <a href="faq.html" class="brand-final__faq reveal-item">Есть вопросы? FAQ →</a>
-          <p class="brand-final__copy reveal-item">© 2026 VStore</p>
-          <span class="about__line about__line--bottom reveal-item" aria-hidden="true"></span>
-        </div>
-
-        <div class="brand-final__visual reveal-item" aria-hidden="true">
-          <div class="brand-final__logo-glow"></div>
-          <img src="assets/brand/logo3d.avif" alt="" width="1024" height="1024" loading="lazy" decoding="async" />
-        </div>
-      </div>
-    </section>
+      <footer id="contact">
+        <a class="wordmark" href="#" aria-label="Vstore — наверх"><svg aria-hidden="true"><use href="#mark"/></svg>Vstore</a>
+        <nav aria-label="Контакты">
+          <a href="https://t.me/Vstore3" data-channel>Канал Vstore</a>
+          <a href="https://t.me/MenagerVstore" data-telegram>Менеджер</a>
+          <a href="https://t.me/VstoreSupportBot" data-support>Поддержка</a>
+        </nav>
+        <button class="snow-switch" type="button" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.3L6.5 6M20 14l-4 .3 1.5 3.7M4 14l4 .3L6.5 18M20 10l-4-.3L17.5 6"/></svg>
+          Снег
+        </button>
+        <small>© Vstore <span id="year">2026</span></small>
+      </footer>
+    </div>
   </main>
 
-  <script src="js/config.js?v=20260917-1"></script>
-  <script src="js/products-data.js?v=20260917-1"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase-config.js?v=20260917-1"></script>
-  <script src="js/supabase-products.js?v=20260917-1"></script>
-  <script src="js/cart.js?v=20260917-1"></script>
-  <script src="js/favorites.js?v=20260917-1"></script>
-  <script src="js/main.js?v=20260917-1"></script>
- </body>
+  <script defer src="js/config.js?v=20260917-1"></script>
+  <script defer src="js/products-data.js?v=20260917-1"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/supabase-config.js?v=20260917-1"></script>
+  <script defer src="js/supabase-products.js?v=20260917-1"></script>
+  <script defer src="js/storefront.js?v=5"></script>
+  <script defer src="js/cart.js?v=5"></script>
+  <script defer src="js/favorites.js?v=5"></script>
+  <script defer src="js/main.js?v=5"></script>
+  <script defer src="js/steam-keys.js?v=20261222-2"></script>
+  <script defer src="js/home.js?v=4"></script>
+</body>
 
 </html>
