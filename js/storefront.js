@@ -65,3 +65,94 @@
     card.style.setProperty("--origin", origin);
   });
 })();
+
+(function () {
+  const search = document.querySelector(".finder input");
+  const compact = matchMedia("(max-width: 430px)");
+  const placeholder = search.placeholder;
+  function fitPlaceholder() {
+    search.placeholder = compact.matches ? "Поиск" : placeholder;
+  }
+  compact.addEventListener("change", fitPlaceholder);
+  fitPlaceholder();
+
+  const themes = { classic: "Vstore", space: "Космос", aurora: "Северное сияние" };
+  const button = document.createElement("button");
+  button.className = "theme-button";
+  button.type = "button";
+  button.setAttribute("aria-haspopup", "dialog");
+  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c4 0 1-4 3-5s6 1 6-4a9 9 0 0 0-9-9Z"/><path stroke-width="3" d="M7.5 10h.01M12 7.5h.01M16.5 10h.01"/></svg>';
+  document.querySelector(".header").append(button);
+  const dialog = document.createElement("dialog");
+  dialog.className = "theme-picker";
+  dialog.setAttribute("aria-labelledby", "theme-heading");
+  dialog.innerHTML = '<form method="dialog"><h2 id="theme-heading">Оформление</h2><button aria-label="Закрыть">×</button></form>';
+  document.body.append(dialog);
+  function applyTheme(key) {
+    document.body.dataset.theme = key;
+    button.title = "Оформление · " + themes[key];
+    button.setAttribute("aria-label", button.title);
+    for (const option of dialog.querySelectorAll("[data-option]")) {
+      option.setAttribute("aria-pressed", String(key === option.dataset.option));
+    }
+  }
+  for (const [key, name] of Object.entries(themes)) {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.dataset.option = key;
+    option.textContent = name;
+    option.addEventListener("click", () => {
+      applyTheme(key);
+      try { localStorage.setItem("vstore-theme", key); } catch {}
+      dialog.close();
+    });
+    dialog.append(option);
+  }
+  let saved;
+  try { saved = localStorage.getItem("vstore-theme"); } catch {}
+  applyTheme(Object.keys(themes).includes(saved) ? saved : "classic");
+  button.onclick = () => dialog.showModal();
+  dialog.onclick = event => {
+    if (event.target === dialog) dialog.close();
+  };
+})();
+
+(function () {
+  if (!("IntersectionObserver" in window)) return;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const selector = ".shelf h2, .rail article, .guide > *, .catalog-card, .steam-key-card, .product-price-group h3, .product-price-item";
+  const main = document.querySelector("main");
+  const seen = new WeakSet();
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const item = entry.target;
+      observer.unobserve(item);
+      item.classList.remove("await-scroll");
+      if (!motion.matches && item.animate) {
+        item.animate([
+          { opacity: 0, transform: "translateY(22px)" },
+          { opacity: 1, transform: "translateY(0)" }
+        ], { duration: 480, easing: "cubic-bezier(.2,.72,.24,1)" });
+      }
+    }
+  }, { rootMargin: "0px 0px -48px" });
+  function track(item) {
+    if (seen.has(item)) return;
+    seen.add(item);
+    if (motion.matches) return;
+    item.classList.add("await-scroll");
+    observer.observe(item);
+  }
+  main.querySelectorAll(selector).forEach(track);
+  // Products and key editions can arrive after the initial page render.
+  new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeType !== 1) continue;
+        if (node.matches(selector)) track(node);
+        node.querySelectorAll(selector).forEach(track);
+      }
+    }
+  }).observe(main, { childList: true, subtree: true });
+})();

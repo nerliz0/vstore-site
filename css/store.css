@@ -82,11 +82,9 @@
 @media (prefers-reduced-motion: no-preference) {
   main { animation: store-fade .32s ease-out; }
   @keyframes store-fade { from { opacity: .4; } }
-  .catalog-card:not([hidden]), .steam-key-card, .steam-key-picker__inner {
+  .steam-key-picker__inner {
     animation: store-appear .4s ease-out backwards;
   }
-  .catalog-card:nth-child(3n+2), .steam-key-card:nth-child(3n+2) { animation-delay: .055s; }
-  .catalog-card:nth-child(3n), .steam-key-card:nth-child(3n) { animation-delay: .11s; }
   .product-price-item.is-selected strong, .favorite-toggle.is-favorite svg,
   .header-cart__count, .header-favorites__count { animation: store-pop .32s ease-out; }
   .dock > *, .shop button, .promo span { transition: scale .2s ease-out; }

@@ -208,14 +208,6 @@
     }
     rail.addEventListener("scroll", updateControls, { passive: true });
     new ResizeObserver(updateControls).observe(rail);
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add("entered");
-        observer.unobserve(entry.target);
-      }
-    });
-    observer.observe(rail);
   }
 
   const gamesReady = window.VSTORE_LOAD_GAMES();

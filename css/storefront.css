@@ -352,3 +352,94 @@
   .storefront :is(.cart-item,.favorite-item) { grid-template-columns: 46px minmax(0,1fr); padding: 12px; }
   .favorite-item__open, .favorite-item__remove { padding: 0 10px; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .await-scroll:not(:focus-within) { opacity: 0; pointer-events: none; }
+}
+.theme-button, .theme-picker button {
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: none;
+}
+.theme-button, .theme-picker form button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--lilac);
+  background: #ffffff0b;
+}
+.theme-button:hover, .theme-picker form button:hover { background: #ffffff19; }
+.theme-picker {
+  margin: auto;
+  width: min(390px,92vw);
+  border: 1px solid #ffffff18;
+  border-radius: 24px;
+  padding: 22px;
+  color: white;
+  background: #1b1b24;
+  box-shadow: 0 20px 70px #0008;
+}
+.theme-picker::backdrop { background: #060519a8; backdrop-filter: blur(7px); }
+.theme-picker form { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.theme-picker h2 { font-size: 24px; letter-spacing: -.04em; }
+.theme-picker form button { font-size: 24px; }
+.theme-picker [data-option] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #ffffff08;
+  border-radius: 16px;
+  width: 100%;
+  margin-top: 9px;
+  padding: 10px;
+  font-weight: 560;
+}
+.theme-picker [data-option]::before {
+  content: "";
+  width: 54px;
+  height: 44px;
+  border-radius: 10px;
+  background: linear-gradient(140deg,#17151e 42%,#9f78fd);
+}
+.theme-picker [data-option=space]::before {
+  background: radial-gradient(circle at 65% 40%,#ffcfa9 5%,#fe85d1 18%,transparent 19%),linear-gradient(145deg,#433499,#100c24 60%,#ae449e);
+}
+.theme-picker [data-option=aurora]::before { background: linear-gradient(125deg,#062829 10%,#54edbf 44%,#467ad0 60%,#10292f 80%); }
+.theme-picker [aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--lilac); }
+.theme-picker [aria-pressed=true]::after { content: "✓"; color: var(--lilac); margin-left: auto; margin-right: 6px; }
+.theme-picker [data-option]:hover { background-color: #ffffff12; }
+.storefront[data-theme=space] {
+  --bg: #0b0920;
+  --surface: #211b3d;
+  --lilac: #efb6fe;
+  --sky: radial-gradient(ellipse at 92% 30%,#974bac47,transparent 52%),
+    radial-gradient(ellipse at 10% 66%,#4a48ca55,transparent 60%),
+    radial-gradient(circle at 23% 34%,#ffffffb0 .7px,transparent 1.4px) 0 0/103px 131px,
+    radial-gradient(circle at 64% 77%,#a7c7ff99 1px,transparent 1.5px) 0 0/179px 117px;
+}
+.storefront[data-theme=aurora] {
+  --bg: #061618;
+  --surface: #13292e;
+  --lilac: #86f3d4;
+  --sky: linear-gradient(118deg,transparent 10%,#38eba325 24%,#50eec341 29%,#268c9f22 34%,transparent 55%),
+    radial-gradient(ellipse at 89% 45%,#344bb94a,transparent 54%),
+    linear-gradient(128deg,transparent 55%,#28ecbc24 71%,transparent 75%);
+}
+.storefront:is([data-theme=space],[data-theme=aurora])::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: var(--sky);
+}
+.storefront:is([data-theme=space],[data-theme=aurora]) :is(.header,.dock) { background: var(--bg); }
+.storefront:is([data-theme=space],[data-theme=aurora]) .finder { background: var(--surface); }
+@media (prefers-reduced-motion: no-preference) {
+  .storefront[data-theme=aurora]::before { animation: aurora-shift 10s ease-in-out infinite alternate; }
+  @keyframes aurora-shift { to { transform: scale(1.24) skewX(5deg); opacity: .7; } }
+}
