@@ -14,8 +14,10 @@
   let visible = true;
   let touching = null;
   let scrolling = false;
+  let syncGames = () => {};
 
   function syncMotion() {
+    syncGames();
     const stopped = manual || scrolling || !visible || document.hidden || touching ||
       campaign.querySelector(".promo:focus-visible") || document.body.matches(".cart-open, .favorites-open, .support-modal-open");
     campaign.classList.toggle("stopped", Boolean(stopped));
@@ -183,6 +185,85 @@
     return item.region || "";
   }
 
+  function autoScrollGames(shelf, rail) {
+    let inView = false;
+    let hovered = false;
+    let held = false;
+    let direction = 1;
+    let frame = 0;
+    let resumeTimer = 0;
+    let position, previous;
+
+    function tick(now) {
+      const end = rail.scrollWidth - rail.clientWidth;
+      // Accumulate fractions even on browsers that round scrollLeft to pixels.
+      const elapsed = Math.max(0, Math.min(now - previous, 64));
+      position += direction * 21 * elapsed / 1000;
+      previous = now;
+      position = Math.max(0, Math.min(end, position));
+      if (position === end) direction = -1;
+      else if (position === 0) direction = 1;
+      rail.scrollLeft = position;
+      frame = requestAnimationFrame(tick);
+    }
+
+    syncGames = () => {
+      const stopped = !inView || manual || scrolling || document.hidden || motion.matches ||
+        hovered || held || resumeTimer || shelf.querySelector(":focus-visible") ||
+        document.body.matches(".cart-open, .favorites-open, .support-modal-open") ||
+        rail.scrollWidth <= rail.clientWidth;
+      if (stopped) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        if (motion.matches) rail.style.removeProperty("scroll-snap-type");
+      } else if (!frame) {
+        rail.style.scrollSnapType = "none";
+        position = rail.scrollLeft;
+        previous = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    function rest() {
+      clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => {
+        resumeTimer = 0;
+        syncGames();
+      }, 3500);
+      syncGames();
+    }
+    for (const card of rail.children) {
+      card.addEventListener("pointerenter", event => {
+        if (event.pointerType !== "mouse") return;
+        hovered = true;
+        syncGames();
+      });
+      card.addEventListener("pointerleave", () => { hovered = false; syncGames(); });
+    }
+    // Let the arrow buttons finish their smooth scroll without fighting autoplay.
+    shelf.querySelector(".rail-actions").addEventListener("click", rest, true);
+    shelf.addEventListener("focusin", syncGames);
+    shelf.addEventListener("focusout", () => requestAnimationFrame(syncGames));
+    shelf.addEventListener("touchstart", () => { held = true; syncGames(); }, { passive: true });
+    function release() { held = false; rest(); }
+    shelf.addEventListener("touchend", release, { passive: true });
+    shelf.addEventListener("touchcancel", release, { passive: true });
+    rail.addEventListener("wheel", event => {
+      if (event.deltaX || event.shiftKey) rest();
+    }, { passive: true });
+    rail.addEventListener("scroll", () => {
+      // Restore native snapping only during a manual swipe, never on hover.
+      if (!frame && (held || resumeTimer) && Math.abs(rail.scrollLeft - position) > 2) {
+        rail.style.removeProperty("scroll-snap-type");
+        if (!held) rest();
+      }
+    }, { passive: true });
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncGames();
+    }).observe(rail);
+    new ResizeObserver(syncGames).observe(rail);
+  }
+
   function fillShelf(selector, items) {
     const shelf = document.querySelector(selector);
     shelf.removeAttribute("aria-busy");
@@ -235,6 +316,7 @@
     desktop.addEventListener("change", syncControls);
     syncControls();
     new ResizeObserver(updateControls).observe(rail);
+    autoScrollGames(shelf, rail);
   }
 
   const gamesReady = window.VSTORE_LOAD_GAMES();
