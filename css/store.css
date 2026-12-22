@@ -46,8 +46,13 @@
 .header :is(.store-help,.header-cart,.header-favorites):hover { color: #c4a6ff; }
 .catalog-tools, .steam-keys { scroll-margin-top: calc(var(--header-offset) + 1rem); }
 @media (max-width: 760px) {
-  .catalog-tools, .steam-keys { scroll-margin-top: 12px; }
-  body { padding-bottom: calc(78px + var(--safe-bottom)); }
+  .storefront {
+    --dock-height: calc(60px + var(--safe-bottom));
+    padding-bottom: var(--dock-height);
+  }
+  html:has(.storefront) { overscroll-behavior-y: none; }
+  .storefront .steam-keys { scroll-margin-top: calc(var(--header-offset) + 10px); }
+
   .wordmark { font-size: 26px; }
   .header .header__nav { position: static; transform: none; gap: 5px; }
   .header .header__nav a[href="catalog.html"] { display: none; }
@@ -55,9 +60,10 @@
     position: fixed;
     bottom: 0;
     inset-inline: 0;
-    z-index: 99;
+    z-index: 1800;
+    height: var(--dock-height);
     padding: 8px var(--safe-right) calc(8px + var(--safe-bottom)) var(--safe-left);
-    background: #101015f7;
+    background: #101015;
     border-top: 1px solid #ffffff14;
     display: flex;
   }
@@ -74,7 +80,30 @@
     padding: 0;
     font: 600 clamp(9px, 2.6vw, 11px)/1.5 var(--font);
   }
-  .dock a[aria-current] { color: #bf9bff; }
+  .dock button { border-radius: 12px; }
+  .dock button:is(:hover, [aria-expanded]) { transform: none; background: none; }
+  .dock button[aria-expanded=true],
+  body:not(.cart-open,.favorites-open,.support-modal-open) .dock [aria-current] { color: #bf9bff; }
+  .storefront :is(.cart-layer,.favorites-layer,.support-modal,.steam-login-modal) {
+    bottom: var(--dock-height);
+  }
+  .storefront :is(.cart-panel,.favorites-panel) {
+    width: 100%;
+    height: 100%;
+    transform: none;
+    transition: none;
+  }
+  .storefront :is(.cart-layer,.favorites-layer) { transition: none; }
+  .storefront :is(.cart-panel__footer,.favorites-panel__footer) { padding-bottom: 12px; }
+  .storefront :is(.support-modal,.steam-login-modal) { padding-bottom: 12px; }
+  .storefront :is(.support-modal__dialog,.steam-login-modal__dialog) {
+    max-height: calc(100dvh - var(--dock-height) - var(--safe-top) - 2rem);
+    overflow-y: auto;
+  }
+  .storefront :is(.cart-layer__backdrop,.favorites-layer__backdrop,.support-modal__backdrop,.steam-login-modal__backdrop) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   .dock :is(.header-cart__label,.header-favorites__label) { position: static; width: auto; height: auto; clip: auto; margin: 0; }
   .dock :is(.header-cart__count, .header-favorites__count) { right: calc(50% - 24px); }
 }

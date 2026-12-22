@@ -326,7 +326,7 @@
         closePanel(true);
         return;
       }
-      if (event.key !== "Tab") return;
+      if (event.key !== "Tab" || ui.panel.getAttribute("aria-modal") === "false") return;
       var focusable = getFocusableElements();
       if (!focusable.length) return;
       var first = focusable[0];

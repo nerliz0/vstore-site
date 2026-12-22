@@ -2,24 +2,6 @@
   "use strict";
 
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const snowSwitch = document.querySelector(".snow-switch");
-  let snowEnabled = true;
-  try { snowEnabled = localStorage.getItem("vstore-snow") !== "off"; } catch {}
-
-  function updateSnow() {
-    snowSwitch.hidden = motion.matches;
-    snowSwitch.setAttribute("aria-pressed", String(snowEnabled));
-    document.querySelector(".snow").hidden = !snowEnabled || motion.matches || document.hidden;
-  }
-  snowSwitch.addEventListener("click", () => {
-    snowEnabled = !snowEnabled;
-    try { localStorage.setItem("vstore-snow", snowEnabled ? "on" : "off"); } catch {}
-    updateSnow();
-  });
-  motion.addEventListener("change", updateSnow);
-  document.addEventListener("visibilitychange", updateSnow);
-  updateSnow();
-
   const serviceColors = {
     discord: "114, 118, 255", fortnite: "54, 194, 255", "telegram-premium": "46, 163, 248",
     psn: "60, 120, 255", "app-store": "45, 202, 255", "xbox-game-pass": "74, 205, 98",
@@ -76,51 +58,85 @@
   compact.addEventListener("change", fitPlaceholder);
   fitPlaceholder();
 
-  const themes = { classic: "Vstore", space: "Космос", aurora: "Северное сияние" };
-  const button = document.createElement("button");
-  button.className = "theme-button";
-  button.type = "button";
-  button.setAttribute("aria-haspopup", "dialog");
-  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c4 0 1-4 3-5s6 1 6-4a9 9 0 0 0-9-9Z"/><path stroke-width="3" d="M7.5 10h.01M12 7.5h.01M16.5 10h.01"/></svg>';
-  document.querySelector(".header").append(button);
-  const dialog = document.createElement("dialog");
-  dialog.className = "theme-picker";
-  dialog.setAttribute("aria-labelledby", "theme-heading");
-  dialog.innerHTML = '<form method="dialog"><h2 id="theme-heading">Оформление</h2><button aria-label="Закрыть">×</button></form>';
-  document.body.append(dialog);
-  function applyTheme(key) {
-    document.body.dataset.theme = key;
-    button.title = "Оформление · " + themes[key];
-    button.setAttribute("aria-label", button.title);
-    for (const option of dialog.querySelectorAll("[data-option]")) {
-      option.setAttribute("aria-pressed", String(key === option.dataset.option));
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const picker = document.querySelector(".effect-picker");
+  const layer = document.querySelector(".ambience");
+  const effects = {
+    snow: ["Снег", "M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.3L6.5 6M20 14l-4 .3 1.5 3.7M4 14l4 .3L6.5 18M20 10l-4-.3L17.5 6"],
+    comets: ["Кометы", "M21 7 9 19a3.54 3.54 0 0 1-5-5L16 2M21 2l-7 7M21 13l-6 6M8 15l-1 1"],
+    fireflies: ["Светлячки", "M10 4Q10 12 3 13Q10 14 10 22Q11 14 18 13Q11 12 10 4ZM19 2v6m-3-3h6"],
+    off: ["Без эффектов", "M5 5l14 14M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0"]
+  };
+  picker.innerHTML = '<button type="button" class="effect-trigger" aria-expanded="false" aria-controls="effects"></button>' +
+    '<div id="effects" role="group" aria-label="Фоновые эффекты" hidden></div>';
+  const trigger = picker.querySelector("button");
+  const options = picker.querySelector("#effects");
+  let saved;
+  try {
+    saved = localStorage.getItem("vstore-effect");
+    if (!saved && localStorage.getItem("vstore-snow") === "off") saved = "off";
+  } catch {}
+
+  function showOptions(open) {
+    options.hidden = !open;
+    trigger.setAttribute("aria-expanded", String(open));
+  }
+  function changeEffect(key) {
+    const [label, path] = effects[key];
+    trigger.innerHTML = icon(path) + label;
+    trigger.setAttribute("aria-label", "Эффект фона — " + label);
+    for (const option of options.children) {
+      option.setAttribute("aria-pressed", String(key === option.value));
+    }
+    layer.dataset.effect = key;
+    layer.replaceChildren();
+    if (key === "comets") {
+      for (let i = 0; i < 7; i++) layer.append(document.createElement("i"));
     }
   }
-  for (const [key, name] of Object.entries(themes)) {
+  function icon(path) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
+  }
+  for (const [key, [label, path]] of Object.entries(effects)) {
     const option = document.createElement("button");
     option.type = "button";
-    option.dataset.option = key;
-    option.textContent = name;
-    option.addEventListener("click", () => {
-      applyTheme(key);
-      try { localStorage.setItem("vstore-theme", key); } catch {}
-      dialog.close();
-    });
-    dialog.append(option);
+    option.value = key;
+    option.innerHTML = icon(path) + label;
+    option.onclick = () => {
+      changeEffect(key);
+      try { localStorage.setItem("vstore-effect", key); } catch {}
+      showOptions(false);
+      trigger.focus({ preventScroll: true });
+    };
+    options.append(option);
   }
-  let saved;
-  try { saved = localStorage.getItem("vstore-theme"); } catch {}
-  applyTheme(Object.keys(themes).includes(saved) ? saved : "classic");
-  button.onclick = () => dialog.showModal();
-  dialog.onclick = event => {
-    if (event.target === dialog) dialog.close();
-  };
+  trigger.onclick = () => showOptions(options.hidden);
+  picker.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !options.hidden) {
+      showOptions(false);
+      trigger.focus({ preventScroll: true });
+    }
+  });
+  document.addEventListener("click", event => {
+    if (!picker.contains(event.target)) showOptions(false);
+  });
+  picker.addEventListener("focusout", event => {
+    if (event.relatedTarget && !picker.contains(event.relatedTarget)) showOptions(false);
+  });
+  function syncMotion() {
+    picker.hidden = motion.matches;
+    layer.hidden = motion.matches || document.hidden;
+  }
+  changeEffect(Object.keys(effects).includes(saved) ? saved : "snow");
+  motion.addEventListener("change", syncMotion);
+  document.addEventListener("visibilitychange", syncMotion);
+  syncMotion();
 })();
 
 (function () {
   if (!("IntersectionObserver" in window)) return;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const selector = ".shelf h2, .rail article, .guide > *, .catalog-card, .steam-key-card, .product-price-group h3, .product-price-item";
+  const selector = ".shelf h2, [data-games] .rail, #prices article, .guide > *, .catalog-card, .steam-key-card, .product-price-group h3, .product-price-item";
   const main = document.querySelector("main");
   const seen = new WeakSet();
   const observer = new IntersectionObserver(entries => {
@@ -130,8 +146,10 @@
       observer.unobserve(item);
       item.classList.remove("await-scroll");
       if (!motion.matches && item.animate) {
+        // Keep horizontal swipes independent of the page entrance animation.
+        const lift = item.matches("[data-games] .rail") ? 0 : 22;
         item.animate([
-          { opacity: 0, transform: "translateY(22px)" },
+          { opacity: 0, transform: "translateY(" + lift + "px)" },
           { opacity: 1, transform: "translateY(0)" }
         ], { duration: 480, easing: "cubic-bezier(.2,.72,.24,1)" });
       }

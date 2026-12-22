@@ -137,7 +137,7 @@
         return;
       }
 
-      if (event.key !== "Tab") return;
+      if (event.key !== "Tab" || modal.getAttribute("aria-modal") === "false") return;
       var focusable = getFocusableElements();
       if (!focusable.length) return;
       var first = focusable[0];
@@ -151,6 +151,7 @@
         first.focus();
       }
     });
+    return closeModal;
   }
 
   function hydrateFeaturedProducts() {
@@ -199,7 +200,7 @@
     if (!targets.length) return;
 
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduceMotion) {
+    if (reduceMotion || window.matchMedia("(pointer: coarse)").matches) {
       targets.forEach(function (target) {
         target.classList.add("is-visible");
       });
@@ -371,7 +372,7 @@
     updateScroll();
   }
 
-  function initStoreNavigation() {
+  function initStoreNavigation(closeSupport) {
     var header = document.querySelector(".header");
     var mobile = window.matchMedia("(max-width: 760px)");
     var dock = document.createElement("nav");
@@ -381,10 +382,38 @@
       '<a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/></svg>Главная</a>' +
       '<a href="catalog.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Каталог</a>';
     if (document.body.classList.contains("home-page")) dock.firstChild.setAttribute("aria-current", "page");
-    if (document.querySelector("[data-catalog-grid]")) dock.lastChild.setAttribute("aria-current", "page");
+    if (document.querySelector("[data-catalog-grid], .product-page")) dock.lastChild.setAttribute("aria-current", "page");
     header.after(dock);
 
+    var main = document.querySelector("main");
+    var dialogs = document.querySelectorAll(".cart-panel, .favorites-panel, .support-modal, .steam-login-modal");
+    function syncPanels() {
+      var panelOpen = mobile.matches && document.body.matches(".cart-open, .favorites-open, .support-modal-open");
+      main.inert = panelOpen;
+      header.inert = panelOpen;
+    }
+    new MutationObserver(syncPanels).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+
+    dock.addEventListener("click", function (event) {
+      var tab = event.target.closest("button, a");
+      if (!tab) return;
+      var alreadyOpen = tab.getAttribute("aria-expanded") === "true";
+      var steamClose = document.querySelector(".steam-login-modal.is-open .steam-login-modal__close");
+      if (steamClose) steamClose.click();
+      if (document.body.classList.contains("cart-open")) window.VSTORE_CART.close(false);
+      if (document.body.classList.contains("favorites-open")) window.VSTORE_FAVORITES.close(false);
+      if (document.body.classList.contains("support-modal-open")) closeSupport(false);
+      if (alreadyOpen) {
+        event.stopPropagation();
+        tab.focus({ preventScroll: true });
+      }
+    }, true);
+
     function placeActions() {
+      dialogs.forEach(function (dialog) {
+        dialog.setAttribute("aria-modal", String(!mobile.matches));
+      });
+      syncPanels();
       var target = mobile.matches ? dock : header;
       target.append(document.querySelector(".header-favorites"), document.querySelector(".header-cart"), document.querySelector(".store-help"));
     }
@@ -403,8 +432,8 @@
       hydrateFeaturedProducts();
     }).catch(hydrateFeaturedProducts);
     initHeroIntro();
-    initSupportWidget();
-    initStoreNavigation();
+    var closeSupport = initSupportWidget();
+    initStoreNavigation(closeSupport);
     initScrollReveal();
     initCurrentPageScroll();
     initParallax();

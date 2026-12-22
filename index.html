@@ -12,13 +12,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css?v=20260917-1" />
-  <link rel="stylesheet" href="css/store.css?v=6" />
-  <link rel="stylesheet" href="css/storefront.css?v=6" />
-  <link rel="stylesheet" href="css/home.css?v=6" />
+  <link rel="stylesheet" href="css/store.css?v=9" />
+  <link rel="stylesheet" href="css/storefront.css?v=9" />
+  <link rel="stylesheet" href="css/home.css?v=9" />
 </head>
 
 <body class="home-page storefront">
-  <div class="snow" aria-hidden="true"></div>
+  <div class="ambience" aria-hidden="true"></div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="mark" viewBox="0 0 42 32">
       <path fill="#9873fa" d="M0 2h13l9 19-6 10z"/>
@@ -43,18 +43,40 @@
       <section class="campaign" aria-label="Предложения" aria-roledescription="Карусель">
         <a class="promo current" href="product.html?item=steam" data-item="steam">
           <img src="assets/home/steam-print.svg" alt="" fetchpriority="high" />
+          <svg class="promo-lines" viewBox="0 -180 1440 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <path class="trail" d="M170 660 610 410M1190 134l320-182"/>
+            <path class="trail fine" d="M260 685 600 449M1150 652l370-230"/>
+            <path class="trail high" d="M382 260 780 24M1340 385l206-116"/>
+            <path class="gleam" d="M598 246q4 27 23 30-20 3-23 30-4-27-23-30 20-3 23-30"/>
+            <path class="gleam small" d="M1103 554q3 19 15 21-12 2-15 21-3-19-15-21 12-2 15-21"/>
+          </svg>
           <div><small>Пополнение по логину</small><h2>Баланс<br>Steam</h2>
             <span>Пополнить <svg aria-hidden="true"><use href="#arrow"/></svg></span>
           </div>
         </a>
         <a class="promo stars" href="product.html?item=steam&amp;service=stars" data-item="steam" inert>
           <img src="assets/home/telegram-print.svg" alt="" decoding="async" fetchpriority="low" />
+          <svg class="promo-lines" viewBox="0 -180 1440 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <path class="trail" d="M140 647 592 472M1020 177 1460 2"/>
+            <path class="trail fine" d="M254 650 558 527M1080 168 1440 18"/>
+            <path class="trail high" d="M423 304 819 113M1117 610l332-156"/>
+            <path class="loop" d="M-28 696C248 601 570 796 690 592 773 447 574 414 608 540 626 616 818 548 940 396"/>
+            <path class="gleam" d="M564 297q4 27 23 30-20 3-23 30-4-27-23-30 20-3 23-30"/>
+            <path class="gleam small" d="M1161 118q3 19 15 21-12 2-15 21-3-19-15-21 12-2 15-21"/>
+          </svg>
           <div><small>По имени пользователя</small><h2>Telegram<br>Stars</h2>
             <span>Купить звёзды <svg aria-hidden="true"><use href="#arrow"/></svg></span>
           </div>
         </a>
         <a class="promo games" href="catalog.html?filter=games" inert>
           <img src="assets/home/sky-games.webp" alt="" decoding="async" fetchpriority="low" />
+          <svg class="promo-lines" viewBox="0 0 1200 480" preserveAspectRatio="none" aria-hidden="true">
+            <path class="trail" d="M220 174Q515 79 750 -26"/>
+            <path class="trail fine" d="M320 163Q535 81 760 -21"/>
+            <path class="trail high" d="M350 248Q473 201 658 118"/>
+            <path class="gleam" d="M493 111q3 20 17 22-14 3-17 22-3-19-17-22 14-2 17-22"/>
+            <path class="gleam small" d="M582 188q2 13 12 15-10 2-12 15-2-13-12-15 10-2 12-15"/>
+          </svg>
           <div><small>Каталог</small><h2>Выбери<br>игру</h2>
             <span>Выбрать игру <svg aria-hidden="true"><use href="#arrow"/></svg></span>
           </div>
@@ -108,10 +130,7 @@
           <a href="https://t.me/MenagerVstore" data-telegram>Менеджер</a>
           <a href="https://t.me/VstoreSupportBot" data-support>Поддержка</a>
         </nav>
-        <button class="snow-switch" type="button" aria-pressed="false" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-.3L6.5 6M20 14l-4 .3 1.5 3.7M4 14l4 .3L6.5 18M20 10l-4-.3L17.5 6"/></svg>
-          Снег
-        </button>
+        <div class="effect-picker" hidden></div>
         <small>© Vstore <span id="year">2026</span></small>
       </footer>
     </div>
@@ -122,12 +141,12 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="js/supabase-config.js?v=20260917-1"></script>
   <script defer src="js/supabase-products.js?v=20260917-1"></script>
-  <script defer src="js/storefront.js?v=6"></script>
-  <script defer src="js/cart.js?v=5"></script>
-  <script defer src="js/favorites.js?v=5"></script>
-  <script defer src="js/main.js?v=5"></script>
+  <script defer src="js/storefront.js?v=9"></script>
+  <script defer src="js/cart.js?v=9"></script>
+  <script defer src="js/favorites.js?v=9"></script>
+  <script defer src="js/main.js?v=9"></script>
   <script defer src="js/steam-keys.js?v=20261222-2"></script>
-  <script defer src="js/home.js?v=6"></script>
+  <script defer src="js/home.js?v=9"></script>
 </body>
 
 </html>

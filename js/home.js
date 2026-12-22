@@ -13,9 +13,10 @@
   let manual = motion.matches;
   let visible = true;
   let touching = null;
+  let scrolling = false;
 
   function syncMotion() {
-    const stopped = manual || !visible || document.hidden || touching ||
+    const stopped = manual || scrolling || !visible || document.hidden || touching ||
       campaign.querySelector(".promo:focus-visible") || document.body.matches(".cart-open, .favorites-open, .support-modal-open");
     campaign.classList.toggle("stopped", Boolean(stopped));
     pause.setAttribute("aria-label", manual ? "Продолжить показ" : "Остановить показ");
@@ -85,6 +86,21 @@
   campaign.addEventListener("touchcancel", endSwipe);
   campaign.addEventListener("focusin", syncMotion);
   campaign.addEventListener("focusout", syncMotion);
+  // Suspend the SVG animation during touch scrolling, including inertia.
+  if (matchMedia("(pointer: coarse)").matches) {
+    let resume;
+    window.addEventListener("scroll", () => {
+      if (!scrolling) {
+        scrolling = true;
+        syncMotion();
+      }
+      clearTimeout(resume);
+      resume = setTimeout(() => {
+        scrolling = false;
+        syncMotion();
+      }, 150);
+    }, { passive: true });
+  }
   document.addEventListener("visibilitychange", syncMotion);
   motion.addEventListener("change", () => {
     manual = motion.matches;
@@ -201,12 +217,23 @@
       controls.append(button);
     }
     shelf.append(controls);
+    const desktop = matchMedia("(min-width: 761px)");
     function updateControls() {
+      if (!desktop.matches) return;
       controls.firstChild.disabled = rail.scrollLeft <= 1;
       controls.lastChild.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1;
       controls.hidden = rail.scrollWidth <= rail.clientWidth;
     }
-    rail.addEventListener("scroll", updateControls, { passive: true });
+    function syncControls() {
+      if (desktop.matches) {
+        updateControls();
+        rail.addEventListener("scroll", updateControls, { passive: true });
+      } else {
+        rail.removeEventListener("scroll", updateControls);
+      }
+    }
+    desktop.addEventListener("change", syncControls);
+    syncControls();
     new ResizeObserver(updateControls).observe(rail);
   }
 
