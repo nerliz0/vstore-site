@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="336" viewBox="0 0 640 336" preserveAspectRatio="xMidYMid slice">
+<defs>
+  <linearGradient id="sky" x2=".82" y2="1">
+    <stop stop-color="#ad1738"/><stop offset=".58" stop-color="#e63641"/><stop offset="1" stop-color="#ff6950"/>
+  </linearGradient>
+  <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+    <circle cx="4.5" cy="4.5" r="1.7" fill="#10102e"/>
+  </pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0H640V336H0Z"/>
+<path fill="#700929" opacity="0.35" d="M0 0H319L0 147M640 82L478 336H640M0 252L184 176 116 336H0"/><path fill="url(#dots)" opacity="0.65" d="M0 0H270L0 120M640 181L536 336H640"/><path fill="#ff9c77" d="M0 172L198 85 0 195M640 162L435 257 640 184"/><path fill="none" stroke="#fff" stroke-width="3" opacity="0.62" d="M0 212L108 155M524 253L640 195"/>
+<!-- Symbol: Simple Icons 11.14.0, riotgames -->
+<g transform="translate(226 74) scale(7.8333)"><path fill="#fff" d="M13.458.86 0 7.093l3.353 12.761 2.552-.313-.701-8.024.838-.373 1.447 8.202 4.361-.535-.775-8.857.83-.37 1.591 9.025 4.412-.542-.849-9.708.84-.374 1.74 9.87L24 17.318V3.5Zm.316 19.356.222 1.256L24 23.14v-4.18l-10.22 1.256Z"/></g>
+</svg>

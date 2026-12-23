@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="336" viewBox="0 0 640 336" preserveAspectRatio="xMidYMid slice">
+<defs>
+  <linearGradient id="sky" x2=".82" y2="1">
+    <stop stop-color="#253644"/><stop offset=".58" stop-color="#364657"/><stop offset="1" stop-color="#cd6239"/>
+  </linearGradient>
+  <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+    <circle cx="4.5" cy="4.5" r="1.7" fill="#10102e"/>
+  </pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0H640V336H0Z"/>
+<circle cx="391" cy="221" r="157" fill="#ffb979" opacity="0.17"/><path fill="url(#dots)" opacity="0.32" d="M0 0H640V70L0 175Z"/><path fill="#162731" opacity="0.79" d="M0 336V185H42V210H74V132H117V242H145V205H177V275H271V309H407V279H483V191H521V240H545V113H579V97H597V225H640V336Z"/><path fill="#ff853f" d="M0 286L216 204 0 302M202 336L640 150 640 164M377 68L640 6 640 10"/><path fill="none" stroke="#ffe3aa" stroke-width="2" opacity="0.95" d="M0 327L280 214M456 239L640 167"/>
+<g transform="translate(320 168)"><path fill="#fff" fill-rule="evenodd" d="M-120-77H-57L-44-64V-16L-56-3L-44 10V64L-57 77H-120ZM-92-52V-15H-72V-52ZM-92 10V52H-72V10ZM-32-77H31V-51H-4V-12H22V14H-4V77H-32Z"/><path fill="#ff9254" fill-rule="evenodd" d="M43-64L56-77H118V-51H71V-16H106L119-3V64L106 77H56L43 64ZM71 9V52H91V9Z"/></g>
+</svg>

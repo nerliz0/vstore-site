@@ -3,6 +3,8 @@
 
 <head>
   <meta charset="UTF-8" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https:; connect-src https://eiyloljrxobeeotjzgqe.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#101014" />
   <meta name="description" content="Страница товара Vstore: цифровые товары, игры, подписки и подарочные карты." />
@@ -17,10 +19,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20260917-1" />
-  <link rel="stylesheet" href="css/store.css?v=9" />
-  <link rel="stylesheet" href="css/storefront.css?v=9" />
-  <link rel="stylesheet" href="css/product.css?v=5" />
+  <link rel="stylesheet" href="css/style.css?v=20261223-01" />
+  <link rel="stylesheet" href="css/store.css?v=20261223-01" />
+  <link rel="stylesheet" href="css/storefront.css?v=20261223-01" />
+  <link rel="stylesheet" href="css/product.css?v=20261223-01" />
+  <link rel="stylesheet" href="css/orders.css?v=20261223-01" />
 </head>
 
 <body class="storefront">
@@ -41,6 +44,9 @@
       <input type="search" name="q" placeholder="Игры, подписки и карты" aria-label="Игры, подписки и карты" autocomplete="off" />
     </form>
     <a class="help" href="faq.html">Помощь с покупкой</a>
+    <a class="account-link" href="profile.html" aria-label="Личный кабинет" title="Личный кабинет">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
+    </a>
   </header>
   <main class="shop product-page">
     <section class="product-shell">
@@ -151,18 +157,19 @@
     </footer>
   </main>
 
-  <script defer src="js/config.js?v=20260917-1"></script>
-  <script defer src="js/products-data.js?v=20260917-1"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/supabase-config.js?v=20260917-1"></script>
-  <script defer src="js/supabase-products.js?v=20260917-1"></script>
-  <script defer src="js/storefront.js?v=9"></script>
-  <script defer src="js/cart.js?v=9"></script>
-  <script defer src="js/favorites.js?v=9"></script>
-  <script defer src="js/steam-topup.js?v=5"></script>
-  <script defer src="js/steam-keys.js?v=20261222-2"></script>
-  <script defer src="js/main.js?v=9"></script>
-  <script defer src="js/product.js?v=5"></script>
+  <script defer src="js/config.js?v=20261223-01"></script>
+  <script defer src="js/products-data.js?v=20261223-01"></script>
+  <script defer src="js/supabase-config.js?v=20261223-01"></script>
+  <script defer src="js/supabase-products.js?v=20261223-01"></script>
+  <script defer src="js/storefront.js?v=20261223-01"></script>
+  <script defer src="js/customer.js?v=20261223-01"></script>
+  <script defer src="js/orders.js?v=20261223-01"></script>
+  <script defer src="js/cart.js?v=20261223-01"></script>
+  <script defer src="js/favorites.js?v=20261223-01"></script>
+  <script defer src="js/steam-topup.js?v=20261223-01"></script>
+  <script defer src="js/steam-keys.js?v=20261223-01"></script>
+  <script defer src="js/main.js?v=20261223-01"></script>
+  <script defer src="js/product.js?v=20261223-01"></script>
 </body>
 
 </html>

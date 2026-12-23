@@ -2,6 +2,7 @@
   "use strict";
 
   var STORAGE_KEY = "vstore-favorites-v1";
+  if (window.VSTORE_CUSTOMER) STORAGE_KEY = window.VSTORE_CUSTOMER.key(STORAGE_KEY);
   var products = window.VSTORE_PRODUCTS || [];
   var favorites = readFavorites();
   var ui = null;
@@ -352,6 +353,12 @@
   });
 
   window.VSTORE_FAVORITES = {
+    restore: function (rows) {
+      favorites = rows.map(normalizeItem).filter(Boolean).slice(0, 60);
+      saveFavorites();
+      render();
+      updateFavoriteButtons();
+    },
     add: addFavorite,
     remove: removeFavorite,
     toggle: toggleFavorite,

@@ -1,0 +1,267 @@
+(function () {
+  "use strict";
+
+  const labels = {
+    new: "Новый", waiting: "Ожидает оплаты", paid: "Оплачен",
+    working: "В работе", done: "Выполнен", cancelled: "Отменён"
+  };
+  const transitions = { new: ["waiting","cancelled"], waiting: ["paid","cancelled"], paid: ["working"], working: ["done"] };
+  const number = id => "№" + id.slice(0,8).toUpperCase() + id.slice(9,13).toUpperCase();
+  const money = value => value.toLocaleString("ru-RU") + " ₽";
+  const total = items => items.every(item => item.price > 0)
+    ? money(items.reduce((sum,item) => sum + item.price * item.quantity,0)) : "Цена по запросу";
+  const date = value => new Date(value).toLocaleString("ru-RU", {dateStyle:"medium", timeStyle:"short"});
+
+  function node(tag, value, className) {
+    const element = document.createElement(tag);
+    if (value) element.textContent = value;
+    if (className) element.className = className;
+    return element;
+  }
+  function telegram(link, id) {
+    const url = new URL(link);
+    url.searchParams.set("text", "Заказ Vstore " + number(id) + "\n" + (url.searchParams.get("text") || ""));
+    return url.href;
+  }
+  function lines(items) {
+    const list = node("ul");
+    for (const item of items) {
+      const row = node("li");
+      row.append(node("span",[item.title,item.option,item.region].filter(Boolean).join(" · ")),
+        node("b",item.quantity + " × " + (item.price ? money(item.price) : "по запросу")));
+      list.append(row);
+    }
+    return list;
+  }
+  function checkout(event, selection, link) {
+    const customer = window.VSTORE_CUSTOMER;
+    if (!customer?.owner || !selection.length) return false;
+    event.preventDefault();
+    // Never send notes, local IDs (which include notes) or top-up usernames to the database.
+    const items = selection.map(item => ({
+      title: item.title.slice(0,120), option: item.optionName.slice(0,180),
+      region: (item.regionName || "").slice(0,80), quantity: item.quantity || 1,
+      price: item.priceValue || 0
+    }));
+    const popup = node("dialog", "", "checkout-sheet");
+    const title = node("h2","Проверить заказ");
+    title.id = "checkout-heading";
+    popup.setAttribute("aria-labelledby",title.id);
+    const info = node("p","Сохраним заказ в профиле. Затем отправьте сообщение менеджеру в Telegram для уточнения суммы и оплаты.");
+    info.setAttribute("role","status");
+    const submit = node("button","Создать заказ","order-primary");
+    const send = node("a","Продолжить в Telegram","order-primary");
+    send.target = "_blank";
+    send.rel = "noopener noreferrer";
+    send.hidden = true;
+    const dismiss = node("button","Вернуться","order-secondary");
+    dismiss.onclick = () => popup.close();
+    popup.onclose = () => popup.remove();
+    popup.oncancel = e => { if (dismiss.disabled) e.preventDefault(); };
+    popup.append(title, lines(items), node("strong","Предварительно · " + total(items)), info, submit, send, dismiss);
+    document.body.append(popup);
+    popup.showModal();
+    const request = crypto.randomUUID();
+    submit.onclick = async () => {
+      submit.disabled = dismiss.disabled = true;
+      send.hidden = true;
+      info.textContent = "Сохраняем заказ…";
+      try {
+        const api = await customer.client();
+        const result = await api.rpc("request_order", {
+          p_owner: customer.owner, p_request: request, p_items: items
+        }).abortSignal(AbortSignal.timeout(15000));
+        if (result.error || !result.data) throw result.error;
+        title.textContent = "Заказ " + number(result.data);
+        submit.hidden = true;
+        dismiss.textContent = "Закрыть";
+        info.textContent = "Заказ в профиле. Отправьте готовое сообщение менеджеру, чтобы согласовать оплату.";
+        send.textContent = "Продолжить в Telegram";
+        send.href = telegram(link, result.data);
+        send.hidden = false;
+        send.focus();
+        window.dispatchEvent(new CustomEvent("vstore:order-created"));
+      } catch (error) {
+        info.textContent = error?.message === "Order limit" ? "Слишком много заказов. Подождите 10 минут."
+          : "Не удалось подтвердить создание. Проверьте историю или повторите попытку.";
+        submit.textContent = "Повторить";
+        send.href = link;
+        send.textContent = "Написать без номера заказа";
+        send.hidden = false;
+      } finally {
+        dismiss.disabled = submit.disabled = false;
+      }
+    };
+    return true;
+  }
+
+  function progress(state) {
+    if (state === "cancelled") return node("p","Заказ отменён. Если остались вопросы, напишите менеджеру.");
+    const steps = ["new","waiting","paid","working","done"];
+    const list = node("ol","","order-progress");
+    list.setAttribute("aria-label","Этапы заказа");
+    steps.forEach((step,index) => {
+      const item = node("li", labels[step]);
+      if (index < steps.indexOf(state)) item.className = "passed";
+      if (step === state) item.setAttribute("aria-current","step");
+      list.append(item);
+    });
+    return list;
+  }
+
+  // The number shown in Telegram is the first 12 hex digits of the UUID.
+  function orderRange(value) {
+    const prefix = value.trim().replace(/^(?:заказ\s+vstore\s+)?[№#]?\s*/i, "").toLowerCase();
+    if (!/^[a-f0-9]{1,12}$/.test(prefix)) return null;
+    function bound(digit) {
+      const hex = prefix.padEnd(32,digit);
+      return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join("-");
+    }
+    return [bound("0"),bound("f")];
+  }
+
+  function historyPanel(root, api, owner) {
+    const admin = !owner;
+    const head = node("div","","orders-head");
+    const title = node("h2",admin ? "Заказы" : "Мои заказы");
+    const refresh = node("button","Обновить");
+    const hint = node("p", admin ? "Цены и состав указаны покупателем. Проверьте их и фактическую оплату перед выдачей."
+      : "Суммы предварительные. Для оформления отправьте номер заказа менеджеру в Telegram.");
+    const status = node("p");
+    status.setAttribute("role","status");
+    const list = node("div","","orders-list");
+    const more = node("button","Показать ещё");
+    more.hidden = true;
+    let limit = 10, busy = false, previous = "", reloadPending = false;
+    head.append(title,refresh);
+    root.replaceChildren(head,hint,status,list,more);
+    const search = node("input");
+    const filter = node("select");
+    let generation = 0;
+    if (admin) {
+      const tools = node("div","","order-filters");
+      search.type = "search";
+      search.placeholder = "Номер заказа из Telegram";
+      search.setAttribute("aria-label",search.placeholder);
+      filter.setAttribute("aria-label","Статус заказа");
+      filter.add(new Option("Все статусы",""));
+      for (const [value,text] of Object.entries(labels)) filter.add(new Option(text,value));
+      const reset = node("button","Сбросить");
+      let timer;
+      function changed(delay) {
+        clearTimeout(timer);
+        generation++;
+        limit = 10;
+        previous = "";
+        list.replaceChildren();
+        more.hidden = true;
+        status.textContent = "Ищем заказы…";
+        timer = setTimeout(() => {
+          if (busy) reloadPending = true;
+          else load();
+        },delay);
+      }
+      search.oninput = () => changed(250);
+      filter.onchange = () => changed(0);
+      reset.onclick = () => {
+        search.value = filter.value = "";
+        changed(0);
+        search.focus();
+      };
+      tools.append(search,filter,reset);
+      hint.after(tools);
+    }
+    function card(order) {
+      const row = node("details");
+      const summary = node("summary");
+      const tag = node("span", labels[order.status],"order-tag");
+      tag.dataset.state = order.status;
+      const name = node("div");
+      name.append(node("b",number(order.id)), node("small",date(order.created_at)));
+      summary.append(name,tag,node("strong",total(order.items)));
+      row.dataset.id = order.id;
+      row.append(summary);
+      if (!admin) row.append(progress(order.status));
+      row.append(lines(order.items),node("p","Статус обновлён " + date(order.updated_at)));
+      if (admin) {
+        for (const next of transitions[order.status] || []) {
+          const button = node("button",labels[next]);
+          button.onclick = async () => {
+            if (busy || !confirm("Заказ " + number(order.id) + " → " + labels[next] + "?")) return;
+            busy = true;
+            button.disabled = true;
+            try {
+              const {error} = await api.rpc("change_order_status",{ p_id:order.id, p_from:order.status, p_to:next });
+              if (error) throw error;
+            } catch {
+              status.textContent = "Не удалось подтвердить смену статуса. Обновите список.";
+              return;
+            } finally {
+              busy = false;
+              button.disabled = false;
+              if (reloadPending) { reloadPending = false; load(); }
+            }
+            load();
+          };
+          row.append(button);
+        }
+      } else {
+        const contact = node("a","Связаться с менеджером ↗");
+        contact.href = telegram(window.VSTORE_CONFIG.telegram, order.id);
+        contact.target = "_blank";
+        contact.rel = "noopener noreferrer";
+        row.append(contact);
+      }
+      return row;
+    }
+    async function load() {
+      if (busy || root.hidden) return;
+      const current = generation;
+      busy = refresh.disabled = more.disabled = true;
+      try {
+        let query = api.from("customer_orders").select("id,status,items,created_at,updated_at");
+        if (owner) query = query.eq("user_id",owner);
+        if (admin && filter.value) query = query.eq("status", filter.value);
+        if (admin && search.value.trim()) {
+          const range = orderRange(search.value);
+          if (!range) {
+            status.textContent = "Введите до 12 символов номера — цифры и буквы A–F.";
+            return;
+          }
+          query = query.gte("id",range[0]).lte("id",range[1]);
+        }
+        const {data,error} = await query.order("created_at",{ascending:false}).limit(limit+1)
+          .abortSignal(AbortSignal.timeout(15000));
+        if (current !== generation) return;
+        if (error) throw error;
+        status.textContent = data.length ? "" : admin && (search.value || filter.value) ? "Заказы не найдены" : "Пока нет заказов";
+        more.hidden = data.length <= limit;
+        const shown = data.slice(0,limit);
+        const signature = JSON.stringify(shown);
+        if (signature !== previous) {
+          const opened = new Set([...list.querySelectorAll("details[open]")].map(el => el.dataset.id));
+          const cards = shown.map(card);
+          cards.forEach(el => { el.open = opened.has(el.dataset.id); });
+          list.replaceChildren(...cards);
+          previous = signature;
+        }
+      } catch {
+        if (current !== generation) return;
+        status.textContent = "Не удалось обновить заказы. Попробуйте позже.";
+      } finally {
+        busy = refresh.disabled = more.disabled = false;
+        if (reloadPending) { reloadPending = false; load(); }
+      }
+    }
+    refresh.onclick = load;
+    more.onclick = () => { limit += 10; load(); };
+    window.addEventListener("vstore:order-created", () => {
+      if (busy) reloadPending = true;
+      else load();
+    });
+    window.addEventListener("focus",load);
+    setInterval(() => { if (!document.hidden && root.offsetWidth) load(); },30000);
+    return load;
+  }
+  window.VSTORE_ORDERS = { checkout, historyPanel };
+})();

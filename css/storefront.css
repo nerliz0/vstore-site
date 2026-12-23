@@ -322,7 +322,6 @@
   min-height: 0;
   min-width: 0;
 }
-.service-mini { scale: 1.91; }
 
 .storefront :is(.shop-button,.cart-panel__checkout,.favorites-empty__link,.product-order__button,
 .product-order__buy-now,.product-repeat__button,.steam-login-modal__ok) {
@@ -420,6 +419,12 @@
 .favorite-item__open { color: var(--lilac); background: #ae8bff1a; }
 .cart-panel__footer, .favorites-panel__footer { background: var(--bg); border-color: #ffffff15; }
 .favorites-panel__footer:has([hidden]) { display: none; }
+.cart-panel__privacy {
+  margin-bottom: 12px;
+  color: #cbc6db;
+  font-size: 13px;
+  line-height: 1.4;
+}
 .cart-panel__total span { font-size: 17px; color: white; font-weight: 540; }
 .cart-panel__total strong { color: white; font-size: 26px; font-weight: 650; }
 .cart-panel__clear, .favorites-panel__clear { font: 500 14px var(--font); color: var(--muted); }
@@ -472,3 +477,15 @@
 @media (prefers-reduced-motion: no-preference) {
   .await-scroll:not(:focus-within) { opacity: 0; pointer-events: none; }
 }
+
+.account-link {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--lilac);
+  background: #b690ff14;
+  transition: background-color .25s;
+}
+.account-link:is(:hover,:focus-visible) { background: #b690ff30; }

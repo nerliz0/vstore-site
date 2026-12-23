@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://lh3.googleusercontent.com; connect-src https://eiyloljrxobeeotjzgqe.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#101014" />
+  <meta name="robots" content="noindex" />
+  <title>Личный кабинет — Vstore</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261223-01" />
+  <link rel="stylesheet" href="css/store.css?v=20261223-01" />
+  <link rel="stylesheet" href="css/storefront.css?v=20261223-01" />
+  <link rel="stylesheet" href="css/profile.css?v=20261223-01" />
+  <link rel="stylesheet" href="css/orders.css?v=20261223-01" />
+</head>
+
+<body class="profile-page storefront">
+  <div class="ambience" aria-hidden="true"></div>
+  <svg class="sr-only" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 42 32">
+      <path fill="#9873fa" d="M0 2h13l9 19-6 10z"/>
+      <path fill="#c6afff" d="M16 31 30 2h12L27 31z"/>
+    </symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  </svg>
+  <header class="header">
+    <a class="wordmark" href="index.html" aria-label="Vstore — на главную"><svg aria-hidden="true"><use href="#mark"/></svg>Vstore</a>
+    <a class="browse" href="catalog.html"><svg aria-hidden="true"><use href="#grid"/></svg>Каталог</a>
+    <form class="finder" action="catalog.html" role="search">
+      <button aria-label="Искать"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
+      <input type="search" name="q" placeholder="Игры, подписки и карты" aria-label="Игры, подписки и карты" autocomplete="off" />
+    </form>
+    <a class="help" href="faq.html">Помощь с покупкой</a>
+    <a class="account-link" aria-current="page" href="profile.html" aria-label="Личный кабинет" title="Личный кабинет">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
+    </a>
+  </header>
+  <main class="shop">
+    <section class="identity" aria-label="Личный кабинет">
+      <img class="mascot" src="assets/home/profile-cat.svg" alt="" />
+      <div class="identity-copy">
+        <div class="identity-person">
+          <div class="portrait" hidden>
+            <span aria-hidden="true"></span>
+            <img alt="" referrerpolicy="no-referrer" hidden />
+          </div>
+          <div>
+            <h1>Личный кабинет</h1>
+            <p id="status" role="status">Проверяем вход…</p>
+          </div>
+        </div>
+        <button id="login" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z"/>
+            <path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.05-3.72 1.05-2.86 0-5.29-1.93-6.16-4.53H2.17v2.84A11 11 0 0 0 12 23Z"/>
+            <path fill="#fbbc05" d="M5.84 14.1a6.63 6.63 0 0 1 0-4.2V7.06H2.17a11 11 0 0 0 0 9.88Z"/>
+            <path fill="#ea4335" d="M12 5.37c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.57 10.57 0 0 0 12 1a11 11 0 0 0-9.83 6.06L5.84 9.9C6.71 7.3 9.14 5.37 12 5.37Z"/>
+          </svg>
+          Войти через Google
+        </button>
+        <button id="logout" aria-label="Выйти из аккаунта на этом устройстве" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m5-13 5 5-5 5m5-5H9"/></svg>
+          Выйти из аккаунта
+        </button>
+      </div>
+      <button id="change-cover" title="Сменить цвет обложки" aria-label="Сменить цвет обложки">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 1 0-9 10c4 0-1-6 4-6q5 0 5-4Z"/><path stroke-width="2.8" d="M7 13h.01M8 9h.01M12 7h.01M16 9h.01"/></svg>
+      </button>
+    </section>
+
+    <nav class="profile-actions" aria-label="Быстрые действия">
+      <button id="profile-cart" aria-haspopup="dialog">
+        <svg class="spot" viewBox="0 0 64 64" aria-hidden="true">
+          <g transform="rotate(-9 32 32)"><path fill="#ae8aff" d="M12 18H52L57 53Q57 58 51 58H13Q7 58 7 53Z"/>
+          <path fill="#7650cb" d="M46 18L47 50L57 54L52 18Z"/>
+          <path d="M23 23V15a9 9 0 0 1 18 0v8" stroke="#fff0ff" stroke-width="5"/>
+          <path d="M21 32H28L33 42 39 32H46L36 49H30Z" fill="#fff" stroke="none"/></g>
+        </svg>
+        <span>Корзина<small id="cart-summary">Пока пусто</small></span>
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+      </button>
+      <button id="profile-favorites" aria-haspopup="dialog">
+        <svg class="spot" viewBox="0 0 64 64" aria-hidden="true">
+          <g transform="rotate(10 32 32)">
+            <path fill="#fe83ae" d="M32 57Q4 38 4 24C4 8 22 3 32 17C42 3 60 8 60 24Q60 39 32 57Z"/>
+            <path fill="#e24f93" stroke="none" d="M30 54Q56 28 51 13C67 22 52 41 32 55Z"/>
+            <path stroke="#fff5ed" stroke-width="4" d="M12 24Q13 17 20 17"/>
+          </g>
+          <path fill="#fff5ac" stroke="none" d="M52 31Q53 42 62 43Q53 44 52 55Q51 44 42 43Q51 42 52 31"/>
+        </svg>
+        <span>Избранное<small id="saved-summary">Пока пусто</small></span>
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+      </button>
+      <button id="profile-help" aria-haspopup="dialog">
+        <svg class="spot" viewBox="0 0 64 64" aria-hidden="true">
+          <g transform="rotate(-9 32 32)">
+            <path fill="#76d9ff" d="M6 22Q6 10 20 10H44Q58 10 58 23V36Q58 48 44 48H30L14 58 16 48Q6 45 6 36Z"/>
+            <path stroke="#253662" stroke-width="6" d="M20 29h.1M32 29h.1M44 29h.1"/>
+            <path stroke="#fff" stroke-width="3" d="M13 21Q14 16 21 16"/>
+          </g>
+        </svg>
+        <span>Поддержка<small>FAQ и чат</small></span>
+        <svg aria-hidden="true"><use href="#arrow"/></svg>
+      </button>
+    </nav>
+    <div class="local-note">
+      <span data-sync role="status">Корзина и избранное сохраняются в этом браузере.</span>
+      <button type="button" data-refresh-sync hidden>Синхронизировать</button>
+    </div>
+
+    <section class="orders" data-orders hidden></section>
+    <section class="profile-picks" hidden>
+      <div>
+        <h2>Популярное</h2>
+        <a href="catalog.html">Весь каталог <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="rail"></div>
+    </section>
+
+    <footer id="contact">
+      <a class="wordmark" href="index.html" aria-label="Vstore — на главную"><svg aria-hidden="true"><use href="#mark"/></svg>Vstore</a>
+      <nav aria-label="Контакты">
+        <a href="https://t.me/Vstore3" data-channel>Канал Vstore</a>
+        <a href="https://t.me/MenagerVstore" data-telegram>Менеджер</a>
+        <a href="https://t.me/VstoreSupportBot" data-support>Поддержка</a>
+      </nav>
+      <div class="effect-picker" hidden></div>
+      <small>© Vstore <span id="year">2026</span></small>
+    </footer>
+  </main>
+
+  <script defer src="js/config.js?v=20261223-01"></script>
+  <script defer src="js/products-data.js?v=20261223-01"></script>
+  <script defer src="js/supabase-config.js?v=20261223-01"></script>
+  <script defer src="js/supabase-products.js?v=20261223-01"></script>
+  <script defer src="js/storefront.js?v=20261223-01"></script>
+  <script defer src="js/customer.js?v=20261223-01"></script>
+  <script defer src="js/orders.js?v=20261223-01"></script>
+  <script defer src="js/cart.js?v=20261223-01"></script>
+  <script defer src="js/favorites.js?v=20261223-01"></script>
+  <script defer src="js/main.js?v=20261223-01"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script defer src="js/profile.js?v=20261223-01"></script>
+</body>
+
+</html>

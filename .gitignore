@@ -1,1 +1,11 @@
 .DS_Store
+
+# Local credentials and provider state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+supabase/.temp/
+supabase/.branches/
+node_modules/

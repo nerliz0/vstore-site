@@ -158,7 +158,7 @@
           '<div class="steam-topup__login-block">' +
             '<label class="steam-topup__field steam-topup__field--login">' +
               '<span data-topup-login-label>Логин Steam</span>' +
-              '<input data-topup-login type="text" placeholder="Логин Steam" autocomplete="off" />' +
+              '<input data-topup-login type="text" maxlength="64" autocapitalize="none" spellcheck="false" placeholder="Логин Steam" autocomplete="off" />' +
             '</label>' +
             '<div class="steam-topup__links" data-steam-links>' +
               '<button class="steam-topup__help" type="button" aria-haspopup="dialog" aria-expanded="false" data-steam-help>Как узнать логин?</button>' +
@@ -440,6 +440,14 @@
       var username;
       var added;
 
+      var validLogin = activeService === "telegram"
+        ? /^@?[a-zA-Z0-9_]+$/.test(login)
+        : !/[\s\u0000-\u001f\u007f]/.test(login);
+      if (login && !validLogin) {
+        status.textContent = "Проверьте логин. Не вводите пароль или код подтверждения.";
+        return;
+      }
+
       if (!window.VSTORE_CART) {
         update();
         return;
@@ -460,6 +468,7 @@
           regionCode: "TG",
           regionName: "Telegram Stars",
           optionName: formatStars(starOffer.amount) + " Telegram Stars",
+          tabOnly: true,
           note: "Username: @" + username + " · Номиналы: " + describeStarPacks(starOffer.packs),
           priceLabel: formatPrice(starOffer.price),
           priceValue: starOffer.price
@@ -479,6 +488,7 @@
         regionCode: "RU",
         regionName: "Россия",
         optionName: "Пополнение Steam на " + formatPrice(amount),
+        tabOnly: true,
         note: "Логин Steam: " + login + " · Комиссия " + commissionPercent + "%",
         priceLabel: formatPrice(totalValue),
         priceValue: totalValue
@@ -486,6 +496,7 @@
       }
 
       if (added) {
+        loginInput.value = "";
         addButton.textContent = "Добавлено";
         window.setTimeout(update, 1200);
       }

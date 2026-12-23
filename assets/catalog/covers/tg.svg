@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="336" viewBox="0 0 640 336" preserveAspectRatio="xMidYMid slice">
+<defs>
+  <linearGradient id="sky" x2=".82" y2="1">
+    <stop stop-color="#1766b8"/><stop offset=".58" stop-color="#219fde"/><stop offset="1" stop-color="#54cfe5"/>
+  </linearGradient>
+  <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+    <circle cx="4.5" cy="4.5" r="1.7" fill="#10102e"/>
+  </pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0H640V336H0Z"/>
+<path fill="#fff" opacity="0.16" d="M0 160Q40 144 64 193Q120 174 145 242Q204 230 243 336H0ZM640 136Q578 135 567 200Q490 174 480 262Q412 261 386 336H640Z"/><path fill="#fff" opacity="0.45" d="M0 229L211 182 0 249M0 296L244 215 0 317M640 34L465 90 640 12"/><path fill="url(#dots)" opacity="0.32" d="M0 269Q77 230 117 336H0M640 188Q550 211 516 336H640"/><g transform="translate(460 166) scale(0.95)"><path fill="#fff" d="M0-20Q2-2 15 0Q2 2 0 20Q-2 2-15 0Q-2-2 0-20"/></g><g transform="translate(164 117) scale(1.25)"><path fill="#fff" d="M0-20Q2-2 15 0Q2 2 0 20Q-2 2-15 0Q-2-2 0-20"/></g><g transform="translate(193 94) scale(0.5)"><path fill="#fff" d="M0-20Q2-2 15 0Q2 2 0 20Q-2 2-15 0Q-2-2 0-20"/></g>
+<path fill="#fff" d="M210 159Q319 111 413 74C428 68 433 75 431 89L400 246Q396 268 375 256L300 202Q292 195 303 185L382 113Q387 107 378 111L267 182Q259 187 245 183L210 173Q193 167 210 159Z"/>
+</svg>

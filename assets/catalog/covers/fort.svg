@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="336" viewBox="0 0 640 336" preserveAspectRatio="xMidYMid slice">
+<defs>
+  <linearGradient id="sky" x2=".82" y2="1">
+    <stop stop-color="#3848cc"/><stop offset=".58" stop-color="#387bee"/><stop offset="1" stop-color="#41d7f0"/>
+  </linearGradient>
+  <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+    <circle cx="4.5" cy="4.5" r="1.7" fill="#10102e"/>
+  </pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0H640V336H0Z"/>
+<g transform="translate(320 168) rotate(8)"><path fill="#fff" opacity="0.065" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(29)"><path fill="#fff" opacity="0.13" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(50)"><path fill="#fff" opacity="0.065" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(71)"><path fill="#fff" opacity="0.13" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(92)"><path fill="#fff" opacity="0.065" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(113)"><path fill="#fff" opacity="0.13" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(134)"><path fill="#fff" opacity="0.065" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(155)"><path fill="#fff" opacity="0.13" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(176)"><path fill="#fff" opacity="0.065" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(197)"><path fill="#fff" opacity="0.13" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(218)"><path fill="#fff" opacity="0.065" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(239)"><path fill="#fff" opacity="0.13" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(260)"><path fill="#fff" opacity="0.065" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(281)"><path fill="#fff" opacity="0.13" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(302)"><path fill="#fff" opacity="0.065" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(323)"><path fill="#fff" opacity="0.13" d="M65 0L420 -47V29Z"/></g>
+<g transform="translate(320 168) rotate(344)"><path fill="#fff" opacity="0.065" d="M65 0L420 -47V29Z"/></g><path fill="url(#dots)" opacity="0.62" d="M0 0H176L0 138ZM640 336H440L640 176Z"/><path fill="#b3faff" opacity="0.62" d="M0 252L173 208 0 282M640 56L435 128 640 20M96 0L215 99 129 0"/><g transform="translate(433 96) scale(1.15)"><path fill="#fff" d="M0-20Q2-2 15 0Q2 2 0 20Q-2 2-15 0Q-2-2 0-20"/></g><g transform="translate(211 242) scale(0.7)"><path fill="#fff" d="M0-20Q2-2 15 0Q2 2 0 20Q-2 2-15 0Q-2-2 0-20"/></g>
+<g transform="rotate(-5 320 168)"><path fill="#232476" d="M267 79L390 82 382 132 333 128 330 155 370 156 367 198 328 195 324 254 263 263Z"/><path fill="#fff" d="M267 70L390 73 382 123 333 119 330 146 370 147 367 189 328 186 324 245 263 254Z"/></g>
+</svg>

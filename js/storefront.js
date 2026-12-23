@@ -19,7 +19,6 @@
       const src = this.thumbnail(item.image);
       const frame = image.parentElement;
       frame.style.setProperty("--tint", this.tint(item));
-      image.classList.toggle("service-mini", src !== item.image);
       function fallback() {
         frame.textContent = (item.title || "V").trim().charAt(0).toUpperCase();
       }
@@ -28,8 +27,9 @@
       else fallback();
     },
     thumbnail(src) {
+      if (src === "assets/catalog/fortnite-vstore.png") return "assets/catalog/covers/vstore.svg";
       const match = (src || "").match(/^assets\/catalog\/(ds|fort|tg|psn|appel|xbox|main|pubgb|riot|battla|valorant|lol|steam|rb|rockstar|genshin)\.jpeg$/);
-      return match ? "assets/home/mini-" + match[1] + ".webp" : src;
+      return match ? "assets/catalog/covers/" + match[1] + ".svg" : src;
     }
   };
 

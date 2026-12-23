@@ -3,9 +3,16 @@
 
   var STORAGE_KEY = "vstore-cart-v1";
   var RECENT_KEY = "vstore-cart-recent-v1";
+  var TAB_KEY = "vstore-topups-v1";
+  if (window.VSTORE_CUSTOMER) {
+    STORAGE_KEY = window.VSTORE_CUSTOMER.key(STORAGE_KEY);
+    TAB_KEY = window.VSTORE_CUSTOMER.key(TAB_KEY);
+    RECENT_KEY = window.VSTORE_CUSTOMER.key(RECENT_KEY);
+  }
   var MAX_UNIQUE_ITEMS = 30;
   var MAX_QUANTITY = 99;
   var config = window.VSTORE_CONFIG || {};
+  var managerUrl = config.telegram || "https://t.me/MenagerVstore";
   var items = readItems();
   var ui = null;
 
@@ -39,9 +46,10 @@
       regionName: text(item.regionName).slice(0, 80),
       optionName: text(item.optionName, "Позиция из каталога").slice(0, 180),
       note: text(item.note).slice(0, 220),
+      tabOnly: tabOnly(item),
       priceLabel: text(item.priceLabel, "0 ₽").slice(0, 40),
       priceValue: Number(item.priceValue) || parsePrice(item.priceLabel),
-      quantity: Math.min(MAX_QUANTITY, Math.max(1, Number(item.quantity) || 1))
+      quantity: Math.min(MAX_QUANTITY, Math.max(1, Math.floor(Number(item.quantity)) || 1))
     };
 
     if (!Number.isFinite(normalized.priceValue) || normalized.priceValue < 0) return null;
@@ -50,9 +58,14 @@
     return normalized;
   }
 
-  function readItems() {
+  function tabOnly(item) {
+    // Includes notes created before top-ups were moved out of localStorage.
+    return item && (item.tabOnly === true || /^(Логин Steam:|Username:)/i.test(item.note || ""));
+  }
+
+  function readList(area, key) {
     try {
-      var stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "[]");
+      var stored = JSON.parse(window[area].getItem(key) || "[]");
       if (!Array.isArray(stored)) return [];
       return stored.map(normalizeItem).filter(Boolean).slice(0, MAX_UNIQUE_ITEMS);
     } catch (error) {
@@ -60,15 +73,37 @@
     }
   }
 
-  function saveItems() {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch (error) {
-      // The cart remains available for the current page if storage is blocked.
+  function readItems() {
+    var shared = readList("localStorage", STORAGE_KEY);
+    var topups = readList("sessionStorage", TAB_KEY);
+    if (shared.some(tabOnly)) {
+      topups = topups.concat(shared.filter(tabOnly));
+      shared = shared.filter(function (item) { return !tabOnly(item); });
+      saveItems(shared.concat(topups));
     }
+    try {
+      if (tabOnly(JSON.parse(window.localStorage.getItem(RECENT_KEY)))) {
+        window.localStorage.removeItem(RECENT_KEY);
+      }
+    } catch { /* Storage is optional. */ }
+    return shared.concat(topups);
+  }
+
+  function saveItems(list) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list.filter(function (item) {
+        return !tabOnly(item);
+      })));
+    } catch { /* Keep the in-memory cart available. */ }
+    try {
+      var topups = list.filter(tabOnly);
+      if (topups.length) window.sessionStorage.setItem(TAB_KEY, JSON.stringify(topups));
+      else window.sessionStorage.removeItem(TAB_KEY);
+    } catch { /* Never fall back to persistent storage for account identifiers. */ }
   }
 
   function saveRecentItem(item) {
+    if (tabOnly(item)) return;
     try {
       window.localStorage.setItem(RECENT_KEY, JSON.stringify(Object.assign({}, item, {
         addedAt: Date.now()
@@ -82,6 +117,7 @@
     try {
       var item = JSON.parse(window.localStorage.getItem(RECENT_KEY) || "null");
       if (!item || typeof item !== "object") return null;
+      if (tabOnly(item)) return null;
       if (slug && item.slug !== slug) return null;
       return Object.assign({}, item);
     } catch (error) {
@@ -106,7 +142,6 @@
   }
 
   function buildCheckoutLink() {
-    var managerUrl = config.telegram || "https://t.me/MenagerVstore";
     var lines = ["Здравствуйте!", "", "Хочу оформить заказ из корзины:", ""];
 
     items.forEach(function (item, index) {
@@ -128,7 +163,7 @@
   }
 
   function notifyChange() {
-    saveItems();
+    saveItems(items);
     render();
     window.dispatchEvent(new CustomEvent("vstore:cart-change", {
       detail: { count: getCount(), total: getTotal() }
@@ -148,6 +183,7 @@
       existing.image = normalized.image;
       existing.regionName = normalized.regionName;
       existing.note = normalized.note;
+      existing.tabOnly = existing.tabOnly || normalized.tabOnly;
       existing.priceLabel = normalized.priceLabel;
       existing.priceValue = normalized.priceValue;
       existing.quantity = Math.min(MAX_QUANTITY, existing.quantity + normalized.quantity);
@@ -196,7 +232,6 @@
     var productUrl = "product.html?item=" + encodeURIComponent(item.slug);
 
     row.className = "cart-item";
-    row.dataset.cartItem = item.id;
     imageWrap.className = "cart-item__image";
     imageWrap.href = productUrl;
     imageWrap.setAttribute("aria-label", item.title);
@@ -274,8 +309,9 @@
     ui.trigger.setAttribute("aria-label", count ? "Корзина, товаров: " + count : "Корзина пуста");
     ui.summary.textContent = count + " " + pluralizeProducts(count);
     ui.total.textContent = formatPrice(getTotal());
-    ui.checkout.href = hasItems ? buildCheckoutLink() : "catalog.html";
-    ui.checkout.textContent = hasItems ? "Оформить в Telegram" : "Перейти в каталог";
+    ui.privacy.hidden = !items.some(tabOnly);
+    ui.checkout.href = hasItems ? managerUrl : "catalog.html";
+    ui.checkout.textContent = hasItems ? (window.VSTORE_CUSTOMER?.owner ? "Оформить заказ" : "Оформить в Telegram") : "Перейти в каталог";
     ui.checkout.target = hasItems ? "_blank" : "";
     ui.checkout.rel = hasItems ? "noopener noreferrer" : "";
     ui.clear.hidden = !hasItems;
@@ -362,6 +398,7 @@
         '</div>' +
         '<footer class="cart-panel__footer" data-cart-footer>' +
           '<div class="cart-panel__total"><span>Итого</span><strong data-cart-total>0 ₽</strong></div>' +
+          '<p class="cart-panel__privacy" data-cart-privacy hidden>Логин или имя пользователя попадёт в ссылку Telegram. Не отправляйте пароли и коды входа.</p>' +
           '<a class="btn cart-panel__checkout" href="catalog.html" data-cart-checkout>Перейти в каталог</a>' +
           '<button class="cart-panel__clear" type="button" data-cart-clear hidden>Очистить корзину</button>' +
         '</footer>' +
@@ -380,6 +417,7 @@
       footer: layer.querySelector("[data-cart-footer]"),
       total: layer.querySelector("[data-cart-total]"),
       checkout: layer.querySelector("[data-cart-checkout]"),
+      privacy: layer.querySelector("[data-cart-privacy]"),
       clear: layer.querySelector("[data-cart-clear]"),
       lastFocused: null
     };
@@ -394,8 +432,19 @@
       items = [];
       notifyChange();
     });
-    ui.checkout.addEventListener("click", function () {
-      if (items.length) closeCart(false);
+    ui.checkout.addEventListener("click", function (event) {
+      if (!items.length) return;
+      // Build the Telegram draft only on explicit checkout, never at page load.
+      var draft = buildCheckoutLink();
+      if (window.VSTORE_ORDERS?.checkout(event, items, draft)) {
+        closeCart(false);
+        return;
+      }
+      ui.checkout.href = draft;
+      window.setTimeout(function () {
+        ui.checkout.href = items.length ? managerUrl : "catalog.html";
+      }, 0);
+      closeCart(false);
     });
 
     document.addEventListener("keydown", function (event) {
@@ -424,11 +473,18 @@
 
   window.addEventListener("storage", function (event) {
     if (event.key !== STORAGE_KEY) return;
-    items = readItems();
+    items = readList("localStorage", STORAGE_KEY)
+      .filter(function (item) { return !tabOnly(item); }).concat(items.filter(tabOnly));
     render();
   });
 
   window.VSTORE_CART = {
+    restore: function (rows) {
+      items = rows.map(normalizeItem).filter(function (item) { return item && !item.tabOnly; })
+        .slice(0, MAX_UNIQUE_ITEMS).concat(items.filter(tabOnly));
+      saveItems(items);
+      render();
+    },
     add: addItem,
     open: openCart,
     close: closeCart,

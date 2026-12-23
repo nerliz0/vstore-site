@@ -30,42 +30,95 @@
     };
   }
 
-  async function loadProducts() {
-    var fallback = window.VSTORE_PRODUCTS || [];
+  // Only public catalog data goes through this client. No Auth SDK or user session.
+  var fields = {
+    products: "slug,title,category,filters,image,featured_image,featured_mobile_image,featured_title,aliases,items,price_from,description,accent,accent_rgb,watermark,benefits,details,guarantee,prices,regions",
+    steam_keys: "title,region,price_label,price_value,tags,aliases,cover,editions"
+  };
+  var pending = new Map();
+  var cacheLifetime = 45000;
 
-    if (
-      !window.supabase ||
-      !window.VSTORE_SUPABASE_URL ||
-      !window.VSTORE_SUPABASE_ANON_KEY
-    ) {
-      return fallback;
-    }
-
-    try {
-      var client = window.supabase.createClient(
-        window.VSTORE_SUPABASE_URL,
-        window.VSTORE_SUPABASE_ANON_KEY
-      );
-      var result = await client
-        .from("products")
-        .select("*")
-        .eq("active", true)
-        .order("sort_order", { ascending: true })
-        .order("title", { ascending: true });
-
-      if (result.error) throw result.error;
-      // A successful empty response is intentional: it means that the admin
-      // disabled or removed every public product. The static catalog is used
-      // only when Supabase is unavailable or the request fails.
-      if (Array.isArray(result.data)) {
-        window.VSTORE_PRODUCTS = result.data.map(mapProduct);
-      }
-    } catch (error) {
-      console.warn("Vstore Supabase fallback:", error);
-    }
-
-    return window.VSTORE_PRODUCTS || fallback;
+  function validRows(rows, url) {
+    return Array.isArray(rows) && rows.every(function (row) {
+      return row && typeof row.title === "string" &&
+        (!url.pathname.endsWith("/products") || typeof row.slug === "string");
+    });
   }
 
+  async function request(url, signal) {
+    var response = await fetch(url, {
+      headers: { apikey: window.VSTORE_SUPABASE_ANON_KEY },
+      credentials: "omit",
+      redirect: "error",
+      cache: "no-store",
+      signal: signal
+    });
+    if (!response.ok) {
+      // Older Steam-only installations predate the platform column.
+      if (response.status === 400 && url.searchParams.get("platform") === "eq.steam") {
+        var error = await response.json();
+        if (error.code === "42703" && /platform/i.test(error.message)) {
+          url.searchParams.delete("platform");
+          return request(url, signal);
+        }
+      }
+      throw new Error("Catalog request failed");
+    }
+    var rows = await response.json();
+    if (!validRows(rows, url)) throw new Error("Invalid catalog response");
+    return rows;
+  }
+
+  async function readRows(url) {
+    var key = "vstore-public-v1:" + url.href;
+    try {
+      var cached = JSON.parse(sessionStorage.getItem(key));
+      if (cached && cached.until > Date.now() &&
+          cached.until <= Date.now() + cacheLifetime && validRows(cached.rows, url)) return cached.rows;
+    } catch { /* Storage is optional in private browsing. */ }
+
+    var controller = new AbortController();
+    var timeout = setTimeout(function () { controller.abort(); }, 5000);
+    try {
+      var rows = await request(url, controller.signal);
+      try {
+        sessionStorage.setItem(key, JSON.stringify({ until: Date.now() + cacheLifetime, rows: rows }));
+      } catch { /* A full cache must not break the store. */ }
+      return rows;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  function loadRows(table, platform) {
+    if (!Object.prototype.hasOwnProperty.call(fields, table) || !window.VSTORE_SUPABASE_ANON_KEY) {
+      throw new Error("Invalid public catalog configuration");
+    }
+    var url = new URL("/rest/v1/" + table, window.VSTORE_SUPABASE_URL);
+    url.searchParams.set("select", fields[table]);
+    url.searchParams.set("active", "eq.true");
+    if (platform) url.searchParams.set("platform", "eq." + platform);
+    url.searchParams.set("order", "sort_order.asc,title.asc");
+    var key = url.href;
+    if (!pending.has(key)) {
+      pending.set(key, readRows(url).finally(function () { pending.delete(key); }));
+    }
+    return pending.get(key);
+  }
+
+  async function loadProducts() {
+    try {
+      var rows = await loadRows("products");
+      // An empty successful result means the administrator hid all products.
+      window.VSTORE_PRODUCTS = rows.map(mapProduct);
+    } catch {
+      console.warn("Vstore: используется резервный каталог.");
+    }
+    return window.VSTORE_PRODUCTS || [];
+  }
+
+  window.VSTORE_LOAD_KEYS = function (platform) {
+    return loadRows("steam_keys", platform);
+  };
   window.VSTORE_PRODUCTS_READY = loadProducts();
 })();

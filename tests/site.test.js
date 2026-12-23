@@ -5,7 +5,7 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
-const htmlFiles = ["index.html", "catalog.html", "product.html", "faq.html", "admin.html"];
+const htmlFiles = ["index.html", "catalog.html", "product.html", "faq.html", "profile.html", "admin.html"];
 const release = require(path.join(root, "package.json")).vstoreRelease;
 
 function read(relativePath) {
@@ -67,33 +67,22 @@ test("HTML local resources exist and use one release token", () => {
 
 test("home hero is a product storefront with direct actions", () => {
   const html = read("index.html");
-  const textContent = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-
-  assert.match(textContent, /Игры, подписки и пополнения без лишней возни/);
-  assert.match(html, /<h2 id="hero-showcase-title">Сейчас берут<\/h2>/);
-  assert.match(html, /href="catalog\.html"[^>]*>[\s\S]*?Открыть каталог/);
+  assert.match(html, /class="campaign"/);
+  assert.match(html, /href="catalog\.html"/);
   assert.match(html, /href="product\.html\?item=steam"/);
-  assert.match(html, /href="product\.html\?item=telegram-premium"/);
-  assert.match(html, /href="product\.html\?item=rockstar"/);
-  assert.doesNotMatch(html, /Сервис цифровых <br>товаров и подписок/);
-  assert.doesNotMatch(html, /Показатели Vstore/);
+  assert.match(html, /href="product\.html\?item=steam&amp;service=stars"/);
+  assert.match(html, /href="catalog\.html\?filter=games"/);
+  assert.match(html, /class="shelf" data-games/);
 });
 
 test("mobile storefront keeps images and quick amounts compact", () => {
   const html = read("index.html");
-  const mainJs = read("js/main.js");
-  const css = read("css/style.css");
-
-  assert.match(mainJs, /function restoreFeaturedImage\(\)/);
-  assert.match(css, /\.hero__products\s*{[^}]*grid-auto-flow:\s*column/s);
-  assert.match(html, /assets\/home\/storefront\/cards\/steam-topup\.jpg/);
-  assert.match(html, /assets\/home\/storefront\/cards\/telegram-premium\.jpg/);
-  assert.match(html, /assets\/home\/storefront\/cards\/telegram-stars\.jpg/);
-  assert.match(html, /assets\/home\/storefront\/cards\/discord-nitro\.jpg/);
-  assert.match(html, /assets\/home\/storefront\/cards\/gta-v\.jpg/);
-  assert.match(html, /assets\/home\/storefront\/cards\/rdr-2\.jpg/);
-  assert.match(html, /assets\/home\/storefront\/cards\/fortnite\.jpg/);
-  assert.match(css, /\.steam-topup__quick\s*{[^}]*repeat\(auto-fit,\s*minmax\(64px,\s*1fr\)\)/s);
+  const home = read("css/home.css");
+  assert.match(home, /\.rail\s*{[^}]*grid-auto-flow:\s*column/s);
+  for (const asset of ["steam-print.svg", "telegram-print.svg", "sky-games.webp"]) {
+    assert.ok(html.includes("assets/home/" + asset));
+  }
+  assert.match(read("css/style.css"), /\.steam-topup__quick\s*{[^}]*repeat\(auto-fit,\s*minmax\(64px,\s*1fr\)\)/s);
 });
 
 test("CSS assets and built-in Steam covers exist", () => {
@@ -143,30 +132,84 @@ test("desktop key cards use five-up fixed grid tracks", () => {
   assert.match(productCss, /\.steam-keys__empty\s*{[^}]*grid-column:\s*1\s*\/\s*-1/s);
 });
 
-test("successful empty Supabase catalog does not restore static products", async () => {
-  let orderCalls = 0;
-  const query = {
-    select() { return this; },
-    eq() { return this; },
-    order() {
-      orderCalls += 1;
-      return orderCalls === 2 ? Promise.resolve({ data: [], error: null }) : this;
-    }
-  };
+function storefront(fetch, cache = new Map()) {
   const context = {
-    console,
+    console: { warn() {} }, URL, AbortController, setTimeout, clearTimeout, fetch,
+    sessionStorage: {
+      getItem: key => cache.get(key) || null,
+      setItem: (key, value) => cache.set(key, value)
+    },
     window: {
       VSTORE_PRODUCTS: [{ slug: "fallback" }],
       VSTORE_SUPABASE_URL: "https://example.supabase.co",
-      VSTORE_SUPABASE_ANON_KEY: "public-key",
-      supabase: { createClient: () => ({ from: () => query }) }
+      VSTORE_SUPABASE_ANON_KEY: "public-key"
     }
   };
+  vm.runInNewContext(read("js/supabase-products.js"), context);
+  return context.window;
+}
 
-  vm.createContext(context);
-  vm.runInContext(read("js/supabase-products.js"), context);
-  await context.window.VSTORE_PRODUCTS_READY;
-  assert.deepEqual(context.window.VSTORE_PRODUCTS, []);
+test("successful empty Supabase catalog does not restore static products", async () => {
+  const site = storefront(async () => ({ ok: true, json: async () => [] }));
+  await site.VSTORE_PRODUCTS_READY;
+  assert.equal(site.VSTORE_PRODUCTS.length, 0);
+});
+
+test("public catalog reuses anonymous reads and isolates platforms", async () => {
+  const cache = new Map();
+  const calls = [];
+  const fetch = async (url, options) => {
+    calls.push({ url, options });
+    return { ok: true, json: async () => [{ slug: "demo", title: "Test" }] };
+  };
+  for (let i = 0; i < 10; i++) {
+    const site = storefront(fetch, cache);
+    await Promise.all([site.VSTORE_PRODUCTS_READY, site.VSTORE_LOAD_KEYS("steam"),
+      site.VSTORE_LOAD_KEYS("steam"), site.VSTORE_LOAD_KEYS("psn-keys")]);
+    assert.equal(site.VSTORE_PRODUCTS[0].slug, "demo");
+  }
+  assert.equal(calls.length, 3);
+  for (const {url, options} of calls) {
+    assert.equal(url.searchParams.get("active"), "eq.true");
+    assert.ok(!url.searchParams.get("select").includes("*"));
+    assert.deepEqual(Object.keys(options.headers), ["apikey"]);
+    assert.equal(options.credentials, "omit");
+    assert.equal(options.redirect, "error");
+  }
+  for (const [key, value] of cache) cache.set(key, JSON.stringify({...JSON.parse(value), until: 1}));
+  await storefront(fetch, cache).VSTORE_PRODUCTS_READY;
+  assert.equal(calls.length, 4);
+});
+
+test("failed requests do not poison or retry the catalog cache", async () => {
+  const cache = new Map();
+  let calls = 0;
+  const site = storefront(async () => { calls++; return { ok: false, status: 429 }; }, cache);
+  await site.VSTORE_PRODUCTS_READY;
+  assert.equal(site.VSTORE_PRODUCTS[0].slug, "fallback");
+  assert.equal(cache.size, 0);
+  assert.equal(calls, 1);
+});
+
+test("only login pages preload the Auth SDK and admin login fails closed", () => {
+  for (const name of htmlFiles) {
+    const html = read(name);
+    assert.match(html, /Content-Security-Policy/);
+    assert.match(html, /base-uri 'none'/);
+    assert.match(html, /name="referrer" content="no-referrer"/);
+    assert.doesNotMatch(html, /script-src[^;]*'unsafe-/);
+    if (name === "profile.html" || name === "admin.html") {
+      assert.match(html, /<script[^>]+supabase-js@[^>]+integrity="sha384-/);
+    } else {
+      assert.doesNotMatch(html, /<script[^>]+supabase-js@/);
+    }
+  }
+  const admin = read("admin.html");
+  assert.match(admin, /<form[^>]*method="post"[^>]*data-login-form/);
+  assert.match(admin, /<input disabled type="password"/);
+  assert.match(admin, /form-action 'none'/);
+  assert.match(admin, /integrity="sha384-/);
+  assert.match(read("js/admin.js"), /persistSession: false, detectSessionInUrl: false/);
 });
 
 test("authenticated non-admin sessions are rejected", async () => {
@@ -215,8 +258,7 @@ test("authenticated non-admin sessions are rejected", async () => {
   assert.equal(signOutCalls, 1);
 });
 
-test("cart merges equal items and calculates totals", () => {
-  const storage = new Map();
+function cartContext(storage, session) {
   const context = {
     CustomEvent: function CustomEvent(type, options) {
       this.type = type;
@@ -228,7 +270,13 @@ test("cart merges equal items and calculates totals", () => {
       VSTORE_CONFIG: {},
       localStorage: {
         getItem: (key) => storage.get(key) || null,
-        setItem: (key, value) => storage.set(key, value)
+        setItem: (key, value) => storage.set(key, value),
+        removeItem: key => storage.delete(key)
+      },
+      sessionStorage: {
+        getItem: key => session.get(key) || null,
+        setItem: (key, value) => session.set(key, value),
+        removeItem: key => session.delete(key)
       },
       addEventListener() {},
       dispatchEvent() {},
@@ -242,7 +290,27 @@ test("cart merges equal items and calculates totals", () => {
 
   vm.createContext(context);
   vm.runInContext(read("js/cart.js"), context);
-  const cart = context.window.VSTORE_CART;
+  return context.window.VSTORE_CART;
+}
+
+test("legacy top-up identifiers move out of persistent cart and recent orders", () => {
+  const topup = {slug:"steam", note:"Логин Steam: test_123", priceValue:100};
+  const storage = new Map([
+    ["vstore-cart-v1", JSON.stringify([topup])],
+    ["vstore-cart-recent-v1", JSON.stringify(topup)]
+  ]);
+  const session = new Map();
+  const cart = cartContext(storage, session);
+  assert.equal(cart.getCount(), 1);
+  cart.add({slug:"telegram-premium", note:"Username: @test_123", tabOnly:true, priceValue:50});
+  cart.add({slug:"discord", priceValue:90});
+  assert.equal(cartContext(storage, session).getCount(), 3);
+  assert.equal(cartContext(storage, new Map()).getCount(), 1);
+  assert.ok(!JSON.stringify([...storage]).includes("test_123"));
+});
+
+test("cart merges equal items and calculates totals", () => {
+  const cart = cartContext(new Map(), new Map());
   const item = {
     slug: "steam",
     title: "Steam",
@@ -263,5 +331,52 @@ test("Supabase schema includes editions and admin RLS", () => {
   const schema = read("supabase/schema.sql");
   assert.match(schema, /editions jsonb not null/);
   assert.match(schema, /alter table public\.admin_users enable row level security/);
-  assert.match(schema, /using \(public\.is_admin\(\)\)/);
+  assert.match(schema, /using \(\(select public\.is_admin\(\)\)\)/);
+  assert.match(schema, /revoke all on public\.admin_users, public\.products, public\.steam_keys/);
+  assert.match(schema, /grant select \(user_id\) on public\.admin_users to authenticated/);
+});
+
+function customerContext(storage = new Map()) {
+  const localStorage = {
+    getItem: key => storage.get(key) || null,
+    setItem: (key, value) => storage.set(key, value),
+    removeItem: key => storage.delete(key)
+  };
+  const ctx = {
+    localStorage,
+    sessionStorage: {getItem: () => null},
+    window: { addEventListener() {} }, document: { addEventListener() {}, querySelector: () => null }, setInterval() {}
+  };
+  vm.runInNewContext(read("js/customer.js"),ctx);
+  return ctx.window.VSTORE_CUSTOMER;
+}
+
+test("customer sync preserves unrelated changes, deletions and the larger guest quantity", () => {
+  const { merge } = customerContext();
+  const a = {id:"a",quantity:1};
+  const b = {id:"b",quantity:3};
+  const base = {cart:[a,b],favorites:[{slug:"steam"}],cover:"lilac"};
+  const local = {...base,cart:[{...a,quantity:2}, b],favorites:[]};
+  const remote = {...base,cart:[a,{id:"c",quantity:1}],cover:"mint"};
+  const next = merge(base,local,remote);
+  assert.equal(next.cart.length,2);
+  assert.equal(next.cart[0].quantity,2);
+  assert.equal(next.cart[1].id,"c");
+  assert.equal(next.favorites.length,0);
+  assert.equal(next.cover,"mint");
+  const guest = merge({...base,cart:[]},local,{...base,cart:[{...a,quantity:4}]});
+  assert.equal(guest.cart[0].quantity,4);
+  assert.throws(()=>merge(base,{...base,cart:Array.from({length:31},(_,i)=>({id:i}))},base),/capacity/);
+});
+
+test("customer cache keys isolate guest and signed in users", () => {
+  const key = "vstore-cart-v1";
+  const storage = new Map([[key,JSON.stringify([{id:"a",quantity:1}])]]);
+  assert.equal(customerContext(storage).key(key),key);
+  storage.set("vstore-customer-v1",JSON.stringify({user:{id:"alice"}}));
+  const first = customerContext(storage);
+  assert.ok(storage.has(first.key(key)));
+  assert.ok(!storage.has(key));
+  storage.set("vstore-customer-v1",JSON.stringify({user:{id:"bob"}}));
+  assert.ok(!storage.has(customerContext(storage).key(key)));
 });

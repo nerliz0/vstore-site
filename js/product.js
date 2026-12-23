@@ -212,7 +212,7 @@
     if (optionKey.indexOf("crew") !== -1 || optionKey.indexOf("отряд") !== -1) {
       return {
         summary: "Оформляем Fortnite Crew на ваш аккаунт вручную.",
-        need: "После оплаты нужны данные Epic/Xbox для входа.",
+        need: "До оплаты уточните способ активации без передачи пароля и кодов входа.",
         guarantee: "Гарантия на весь срок подписки."
       };
     }
@@ -582,6 +582,17 @@
     });
   }
 
+  var direct = document.querySelector("[data-order-link]");
+  if (direct && window.VSTORE_CUSTOMER?.owner) {
+    direct.textContent = "Оформить заказ";
+    direct.addEventListener("click", function (event) {
+      window.VSTORE_ORDERS.checkout(event, [{
+        title: product.title, regionName: selectedRegion?.name,
+        optionName: selectedOptionName || "Позиция из каталога",
+        priceValue: Number(String(selectedOptionPrice || "").replace(/[^0-9]/g, "")) || 0
+      }], direct.href);
+    });
+  }
   initRepeatHint();
   updateMetadata();
   }

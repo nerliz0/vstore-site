@@ -294,6 +294,11 @@
     }
   ];
 
+  if (window.self !== window.top) {
+    loginStatus.textContent = "Откройте админку в отдельной вкладке.";
+    return;
+  }
+
   if (!window.supabase || !window.VSTORE_SUPABASE_URL || !window.VSTORE_SUPABASE_ANON_KEY) {
     if (loginStatus) loginStatus.textContent = "Supabase не подключен. Проверь js/supabase-config.js.";
     return;
@@ -301,8 +306,18 @@
 
   var client = window.supabase.createClient(
     window.VSTORE_SUPABASE_URL,
-    window.VSTORE_SUPABASE_ANON_KEY
+    window.VSTORE_SUPABASE_ANON_KEY,
+    { auth: { persistSession: false, detectSessionInUrl: false } }
   );
+
+  // Discard the previous SDK's persistent session for this project only.
+  if (loginForm) {
+    var project = new URL(window.VSTORE_SUPABASE_URL).hostname.split(".")[0];
+    try { localStorage.removeItem("sb-" + project + "-auth-token"); } catch {}
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted) window.location.reload();
+    });
+  }
 
   function setStatus(node, text) {
     if (node) node.textContent = text || "";
@@ -1286,11 +1301,18 @@
     await loadSteamKeys();
   }
 
+  var loadOrders;
   function switchAdminTab(tab) {
     var isSteam = tab === "steam";
-    if (productsPanel) productsPanel.hidden = isSteam;
+    var orders = document.querySelector("[data-orders]");
+    if (orders) orders.hidden = tab !== "orders";
+    if (productsPanel) productsPanel.hidden = isSteam || tab === "orders";
     if (steamPanel) steamPanel.hidden = !isSteam;
-    document.body.dataset.adminMode = isSteam ? "steam" : "products";
+    document.body.dataset.adminMode = tab;
+    if (tab === "orders") {
+      if (!loadOrders) loadOrders = window.VSTORE_ORDERS.historyPanel(orders, client);
+      loadOrders();
+    }
     if (window.location.hash !== "#" + tab) {
       window.history.replaceState(null, "", "#" + tab);
     }
@@ -1299,7 +1321,7 @@
     });
     if (isSteam && !steamKeys.length) loadSteamKeys();
     window.requestAnimationFrame(function () {
-      var target = isSteam ? steamPanel : productsPanel;
+      var target = tab === "orders" ? orders : isSteam ? steamPanel : productsPanel;
       if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
     });
   }
@@ -1333,7 +1355,7 @@
     setStatus(loginStatus, "");
     showAdmin();
     loadProducts();
-    switchAdminTab(window.location.hash === "#steam" ? "steam" : "products");
+    switchAdminTab(window.location.hash === "#orders" ? "orders" : window.location.hash === "#steam" ? "steam" : "products");
     return true;
   }
 
@@ -1356,20 +1378,31 @@
   if (loginForm) {
     loginForm.addEventListener("submit", async function (event) {
       event.preventDefault();
+      var submit = loginForm.querySelector("button");
+      if (submit.disabled) return;
+      submit.disabled = true;
       setStatus(loginStatus, "Вхожу...");
       var data = new FormData(loginForm);
-      var result = await client.auth.signInWithPassword({
-        email: String(data.get("email") || ""),
-        password: String(data.get("password") || "")
-      });
-
-      if (result.error) {
-        setStatus(loginStatus, result.error.message);
-        return;
+      loginForm.elements.password.value = "";
+      try {
+        var result = await client.auth.signInWithPassword({
+          email: String(data.get("email") || "").trim(),
+          password: String(data.get("password") || "")
+        });
+        if (result.error) {
+          setStatus(loginStatus, "Не удалось войти. Проверьте данные или повторите попытку позже.");
+          return;
+        }
+        await enterAdmin(result.data && result.data.session);
+      } catch {
+        showLogin();
+        setStatus(loginStatus, "Не удалось проверить доступ. Попробуйте позже.");
+      } finally {
+        submit.disabled = false;
       }
-
-      await enterAdmin(result.data && result.data.session);
     });
+    Array.from(loginForm.elements).forEach(function (field) { field.disabled = false; });
+    setStatus(loginStatus, "");
   }
 
   if (form) {
@@ -1414,8 +1447,13 @@
   var signOut = document.querySelector("[data-sign-out]");
   if (signOut) {
     signOut.addEventListener("click", async function () {
-      await client.auth.signOut();
       showLogin();
+      try {
+        await client.auth.signOut({ scope: "local" });
+      } finally {
+        // Drop in-memory credentials and editor data even if offline.
+        window.location.reload();
+      }
     });
   }
 

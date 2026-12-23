@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="336" viewBox="0 0 640 336" preserveAspectRatio="xMidYMid slice">
+<defs>
+  <linearGradient id="sky" x2=".82" y2="1">
+    <stop stop-color="#11196c"/><stop offset=".58" stop-color="#064cc4"/><stop offset="1" stop-color="#328be2"/>
+  </linearGradient>
+  <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+    <circle cx="4.5" cy="4.5" r="1.7" fill="#10102e"/>
+  </pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0H640V336H0Z"/>
+<path fill="#69caff" opacity="0.28" d="M0 291C198 333 426 130 640 146V336H0"/><path fill="url(#dots)" opacity="0.6" d="M0 161Q85 296 286 295T640 314V336H0"/><path fill="none" stroke="#bbf5ff" stroke-width="2" opacity="0.67" d="M0 275C215 302 432 116 640 129"/><g transform="rotate(-16 127 141)"><path fill="none" stroke="#9eeaff" stroke-width="10" opacity="0.54" d="M110 42L67 116H153ZM80 179L146 245M146 179L80 245"/></g><g transform="translate(-33 32) rotate(16 520 163)"><path fill="none" stroke="#9eeaff" stroke-width="10" opacity="0.54" d="M478 72H546V140H478ZM518 184a39 39 0 1 1-1 0"/></g>
+<!-- Symbol: Simple Icons 11.14.0, playstation -->
+<g transform="translate(215.5 63.5) scale(8.7083)"><path fill="#fff" d="M8.984 2.596v17.547l3.915 1.261V6.688c0-.69.304-1.151.794-.991.636.18.76.814.76 1.505v5.875c2.441 1.193 4.362-.002 4.362-3.152 0-3.237-1.126-4.675-4.438-5.827-1.307-.448-3.728-1.186-5.39-1.502zm4.656 16.241l6.296-2.275c.715-.258.826-.625.246-.818-.586-.192-1.637-.139-2.357.123l-4.205 1.5V14.98l.24-.085s1.201-.42 2.913-.615c1.696-.18 3.785.03 5.437.661 1.848.601 2.04 1.472 1.576 2.072-.465.6-1.622 1.036-1.622 1.036l-8.544 3.107V18.86zM1.807 18.6c-1.9-.545-2.214-1.668-1.352-2.32.801-.586 2.16-1.052 2.16-1.052l5.615-2.013v2.313L4.205 17c-.705.271-.825.632-.239.826.586.195 1.637.15 2.343-.12L8.247 17v2.074c-.12.03-.256.044-.39.073-1.939.331-3.996.196-6.038-.479z"/></g>
+</svg>

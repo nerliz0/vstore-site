@@ -31,7 +31,6 @@
 .matches span:last-child { margin-left: auto; white-space: nowrap; color: #cbb6ff; }
 .art { display: block; overflow: hidden; background: var(--surface); flex: none; }
 .art img { width: 100%; height: 100%; object-fit: cover; transition: transform .45s; }
-.art img.mini { scale: 1.9; }
 .campaign {
   position: relative;
   height: clamp(316px, 36vw, 504px);

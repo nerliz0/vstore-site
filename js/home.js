@@ -136,7 +136,6 @@
       img.loading = "lazy";
       img.alt = "";
       img.src = window.VSTORE_ART.thumbnail(item.image);
-      if (img.getAttribute("src") !== item.image) img.className = "mini";
       img.onerror = () => img.remove();
       const art = document.createElement("span");
       art.className = "art";

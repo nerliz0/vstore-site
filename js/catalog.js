@@ -104,8 +104,11 @@
       image.alt = "";
       image.loading = "lazy";
       image.decoding = "async";
-      if (thumbnail !== product.image) image.className = "mini";
-      image.onerror = () => { icon.textContent = product.title.slice(0, 1); };
+      if (thumbnail !== product.image) icon.classList.add("catalog-icon--cover");
+      image.onerror = () => {
+        icon.classList.remove("catalog-icon--cover");
+        icon.textContent = product.title.slice(0, 1);
+      };
       image.src = thumbnail;
       icon.replaceChildren(image);
     }
@@ -120,7 +123,7 @@
     price.textContent = product.priceFrom;
     action.className = "catalog-card__action";
     arrow.setAttribute("aria-hidden", "true");
-    arrow.textContent = "↗";
+    arrow.textContent = "↗︎";
     action.appendChild(arrow);
 
     body.appendChild(title);

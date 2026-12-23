@@ -396,65 +396,39 @@
     }) || null;
   }
 
+  function psnCover(title) {
+    switch (normalize(title)) {
+      case "playstation store card": return "assets/catalog/covers/psn-gift.svg";
+      case "ps5 ключ игры": return "assets/catalog/covers/ps5.svg";
+      default: return "";
+    }
+  }
+
   function mapSteamKey(row, config) {
     var fallback = findDefaultGame(row, config);
 
     return {
-      id: row.id,
       title: row.title || "",
       region: row.region || "Global",
       priceLabel: row.price_label || "",
       priceValue: Number(row.price_value) || 0,
       tags: Array.isArray(row.tags) && row.tags.length ? row.tags : (fallback && fallback.tags) || [],
       aliases: Array.isArray(row.aliases) && row.aliases.length ? row.aliases : (fallback && fallback.aliases) || [],
-      cover: row.cover || (fallback && fallback.cover) || "",
-      platform: row.platform || "steam",
+      cover: row.cover || (fallback && fallback.cover) || (config.slug === "psn" ? psnCover(row.title) : ""),
+      platform: config.platform || config.slug,
       accent: row.accent || (fallback && fallback.accent) || "139, 92, 246",
       editions: Array.isArray(row.editions) ? row.editions : []
     };
   }
 
   async function loadKeyGames(config) {
-    if (
-      !config.supabase ||
-      !window.supabase ||
-      !window.VSTORE_SUPABASE_URL ||
-      !window.VSTORE_SUPABASE_ANON_KEY
-    ) {
-      return config.games;
-    }
-
+    if (!config.supabase || !window.VSTORE_LOAD_KEYS) return config.games;
     try {
-      var client = window.supabase.createClient(
-        window.VSTORE_SUPABASE_URL,
-        window.VSTORE_SUPABASE_ANON_KEY
-      );
-      var query = client
-        .from("steam_keys")
-        .select("*")
-        .eq("active", true)
-        .eq("platform", config.platform || config.slug)
-        .order("sort_order", { ascending: true })
-        .order("title", { ascending: true });
-      var result = await query;
-
-      if (result.error && config.slug === "steam" && /platform/i.test(result.error.message || "")) {
-        result = await client
-          .from("steam_keys")
-          .select("*")
-          .eq("active", true)
-          .order("sort_order", { ascending: true })
-          .order("title", { ascending: true });
-      }
-
-      if (result.error) throw result.error;
-      // Keep an intentionally empty platform empty. Built-in keys are only a
-      // network/configuration fallback, not a replacement for admin choices.
-      return Array.isArray(result.data)
-        ? result.data.map(function (row) { return mapSteamKey(row, config); })
-        : config.games;
-    } catch (error) {
-      console.warn("Vstore Steam keys fallback:", error);
+      var platform = config.platform || config.slug;
+      var rows = await window.VSTORE_LOAD_KEYS(platform);
+      return rows.map(function (row) { return mapSteamKey(row, config); });
+    } catch {
+      console.warn("Vstore: используется резервный список игр.");
       return config.games;
     }
   }
@@ -706,7 +680,7 @@
   }
 
   function createMarkup(root, keyProduct, gamesSource, keyConfig) {
-    var gamesSourceList = Array.isArray(gamesSource) && gamesSource.length ? gamesSource : keyConfig.games;
+    var gamesSourceList = Array.isArray(gamesSource) ? gamesSource : keyConfig.games;
 
     root.innerHTML = '' +
       '<div class="steam-keys__panel">' +
