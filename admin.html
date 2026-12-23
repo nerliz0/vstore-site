@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/admin.css?v=20261223-01" />
+  <link rel="stylesheet" href="css/admin.css?v=20261223-01&amp;rev=2" />
   <link rel="stylesheet" href="css/orders.css?v=20261223-01" />
 </head>
 
@@ -22,10 +22,10 @@
     <section class="admin-login" data-login-view>
       <div class="admin-login__brand">
         <img src="assets/brand/logo.svg" alt="Vstore" width="160" height="48" />
-        <span>Admin</span>
+        <span>Управление</span>
       </div>
       <h1>Вход в админку</h1>
-      <p>Редактирование товаров работает только для аккаунта, добавленного в Supabase admin_users.</p>
+      <p>Войдите с учётной записью администратора.</p>
       <form class="admin-form" method="post" data-login-form>
         <label>
           <span>Email</span>
@@ -45,173 +45,89 @@
         <a class="admin-logo" href="index.html" aria-label="Vstore — на главную">
           <img src="assets/brand/logo.svg" alt="Vstore" width="160" height="48" />
         </a>
-        <nav>
-          <a href="catalog.html">Каталог</a>
-          <button type="button" data-import-products>Импорт текущего каталога</button>
-          <button type="button" data-new-product>Новый товар</button>
-          <button type="button" data-sign-out>Выйти</button>
+        <nav class="admin-tabs" aria-label="Разделы админки">
+          <button class="is-active" type="button" data-admin-tab="products">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg>Товары
+          </button>
+          <button type="button" data-admin-tab="steam">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14a6 6 0 1 0-4-4l-8 8v4h4v-3h3v-2z"/><circle cx="16.5" cy="7.5" r="1"/></svg>Ключи игр
+          </button>
+          <button type="button" data-admin-tab="orders">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v19l-4-2-4 2-4-2-4 2zM8 9h8m-8 5h5"/></svg>Заказы
+          </button>
         </nav>
+        <div class="admin-account">
+          <a href="catalog.html" target="_blank" rel="noopener">Магазин ↗</a>
+          <button type="button" data-sign-out>Выйти</button>
+        </div>
       </header>
-
-      <div class="admin-tabs" aria-label="Разделы админки">
-        <button class="is-active" type="button" data-admin-tab="products">Товары каталога</button>
-        <button type="button" data-admin-tab="steam">Ключи игр</button>
-        <button type="button" data-admin-tab="orders">Заказы</button>
-      </div>
 
       <section class="orders" data-orders hidden></section>
       <div class="admin-layout" data-products-panel>
         <aside class="admin-sidebar">
           <div class="admin-sidebar__head">
-            <span>Товары</span>
-            <strong data-products-count>0</strong>
+            <h2>Товары <span data-products-count>0</span></h2>
+            <button class="admin-mini-button" type="button" data-new-product>+ Новый товар</button>
           </div>
+          <label class="admin-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input data-products-search type="search" aria-label="Поиск по списку" placeholder="Название или категория" />
+          </label>
+          <p class="admin-list-status" data-list-status role="status"></p>
           <div class="admin-products" data-products-list></div>
+          <details class="admin-import">
+            <summary>Импорт из файлов сайта</summary>
+            <p>Совпадающие записи в базе будут заменены.</p>
+            <button type="button" data-import-products>Импортировать товары</button>
+          </details>
         </aside>
-
         <section class="admin-editor">
           <form data-product-form>
+            <button type="button" class="admin-back" data-back>← К списку товаров</button>
             <div class="admin-editor__top">
-              <div>
-                <p class="admin-eyebrow">Редактор товара</p>
-                <h1 data-editor-title>Выберите товар</h1>
-              </div>
+              <h1 tabindex="-1" data-editor-title>Загрузка…</h1>
               <label class="admin-toggle">
                 <input type="checkbox" name="active" checked />
-                <span>Активен</span>
+                <span>На витрине</span>
               </label>
             </div>
-
-            <div class="admin-editor-grid">
-              <div class="admin-editor-main">
-                <section class="admin-card">
-                  <div class="admin-card__head">
-                    <div>
-                      <p class="admin-eyebrow">Основное</p>
-                      <h2>Карточка товара</h2>
-                    </div>
-                  </div>
-                  <div class="admin-grid">
-                    <label>
-                      <span>Slug</span>
-                      <input name="slug" placeholder="fortnite" required />
-                    </label>
-                    <label>
-                      <span>Название</span>
-                      <input name="title" placeholder="Fortnite" required />
-                    </label>
-                    <label>
-                      <span>Категория</span>
-                      <input name="category" placeholder="Игры" />
-                    </label>
-                    <label>
-                      <span>Цена от</span>
-                      <input name="priceFrom" placeholder="от 299 ₽" />
-                    </label>
-                    <label>
-                      <span>Картинка</span>
-                      <input name="image" placeholder="assets/catalog/fort.jpeg" />
-                    </label>
-                    <label>
-                      <span>Featured-картинка</span>
-                      <input name="featuredImage" placeholder="assets/catalog/fort.jpeg" />
-                    </label>
-                    <label>
-                      <span>Featured mobile</span>
-                      <input name="featuredMobileImage" placeholder="assets/catalog/fort.jpeg" />
-                    </label>
-                    <label>
-                      <span>Featured title</span>
-                      <input name="featuredTitle" placeholder="Fortnite Crew" />
-                    </label>
-                    <label>
-                      <span>Фильтры</span>
-                      <input name="filters" placeholder="games, topup" />
-                    </label>
-                    <label>
-                      <span>Теги/items</span>
-                      <input name="items" placeholder="Crew, V-Bucks, Battle Pass" />
-                    </label>
-                    <label>
-                      <span>Aliases для поиска</span>
-                      <input name="aliases" placeholder="Фортнайт, Fortnite, Вбаксы" />
-                    </label>
-                    <label>
-                      <span>Сортировка</span>
-                      <input name="sortOrder" type="number" inputmode="numeric" value="100" />
-                    </label>
-                  </div>
+            <div class="editor-tabs" role="group" aria-label="Поля карточки">
+              <button type="button" data-page="main" aria-pressed="true">Карточка</button>
+              <button type="button" data-page="prices" aria-pressed="false">Цены и регионы</button>
+              <button type="button" data-page="details" aria-pressed="false">Описание</button>
+              <button type="button" data-page="settings" aria-pressed="false">Настройки</button>
+            </div>
+            <div class="editor-page admin-overview" data-editor-page="main">
+              <div class="admin-stack">
+                <div class="admin-grid">
                   <label>
-                    <span>Описание</span>
+                    <span>Название</span>
+                    <input name="title" placeholder="Fortnite" required />
+                  </label>
+                  <label>
+                    <span>Категория</span>
+                    <input name="category" placeholder="Игры" />
+                  </label>
+                  <label>
+                    <span>Цена на карточке</span>
+                    <input name="priceFrom" placeholder="от 299 ₽" />
+                  </label>
+                  <label>
+                    <span>Теги на карточке</span>
+                    <input name="items" placeholder="Crew, V-Bucks, Battle Pass" />
+                  </label>
+                  <label>
+                    <span>Путь к изображению</span>
+                    <input name="image" placeholder="assets/catalog/fort.jpeg" />
+                  </label>
+                  <label>
+                    <span>Краткое описание</span>
                     <textarea name="description" rows="3"></textarea>
                   </label>
-                  <div class="admin-grid admin-grid--compact">
-                    <label>
-                      <span>Акцент</span>
-                      <input name="accent" placeholder="#8b5cf6" />
-                    </label>
-                    <label>
-                      <span>Accent RGB</span>
-                      <input name="accentRgb" placeholder="139, 92, 246" />
-                    </label>
-                    <label>
-                      <span>Watermark</span>
-                      <input name="watermark" placeholder="FORTNITE" />
-                    </label>
-                    <label>
-                      <span>Гарантия</span>
-                      <input name="guarantee" placeholder="24-часовая гарантия" />
-                    </label>
-                  </div>
-                </section>
-
-                <section class="admin-card">
-                  <div class="admin-card__head">
-                    <div>
-                      <p class="admin-eyebrow">Преимущества</p>
-                      <h2>Иконки и короткие плюсы</h2>
-                    </div>
-                    <button class="admin-mini-button" type="button" data-add-benefit>Добавить</button>
-                  </div>
-                  <div class="admin-stack" data-benefits-list></div>
-                </section>
-
-                <section class="admin-card">
-                  <div class="admin-card__head">
-                    <div>
-                      <p class="admin-eyebrow">Описание</p>
-                      <h2>Пункты внутри товара</h2>
-                    </div>
-                    <button class="admin-mini-button" type="button" data-add-detail>Добавить</button>
-                  </div>
-                  <div class="admin-stack" data-details-list></div>
-                </section>
-
-                <section class="admin-card">
-                  <div class="admin-card__head">
-                    <div>
-                      <p class="admin-eyebrow">Прайс</p>
-                      <h2>Группы и позиции без регионов</h2>
-                    </div>
-                    <button class="admin-mini-button" type="button" data-add-price-group>Добавить группу</button>
-                  </div>
-                  <div class="admin-stack" data-prices-list></div>
-                </section>
-
-                <section class="admin-card">
-                  <div class="admin-card__head">
-                    <div>
-                      <p class="admin-eyebrow">Регионы</p>
-                      <h2>Региональные прайсы</h2>
-                    </div>
-                    <button class="admin-mini-button" type="button" data-add-region>Добавить регион</button>
-                  </div>
-                  <div class="admin-stack" data-regions-list></div>
-                </section>
+                </div>
               </div>
-
               <aside class="admin-preview">
-                <p class="admin-eyebrow">Preview</p>
+                <p class="admin-caption">Предпросмотр</p>
                 <div class="admin-preview__media">
                   <img data-preview-image src="assets/catalog/fort.jpeg" alt="" />
                 </div>
@@ -224,143 +140,223 @@
                 </div>
               </aside>
             </div>
-
+            <div class="editor-page" data-editor-page="prices" hidden>
+              <p>Здесь задаются цены отдельных позиций. Начальную цену в каталоге можно изменить во вкладке «Карточка».</p>
+              <section class="admin-card">
+                <div class="admin-card__head">
+                  <h2>Общие цены</h2>
+                  <button class="admin-mini-button" type="button" data-add-price-group>+ Группа</button>
+                </div>
+                <div class="admin-stack" data-prices-list></div>
+              </section>
+              <section class="admin-card">
+                <div class="admin-card__head">
+                  <h2>Цены по регионам</h2>
+                  <button class="admin-mini-button" type="button" data-add-region>+ Регион</button>
+                </div>
+                <div class="admin-stack" data-regions-list></div>
+              </section>
+            </div>
+            <div class="editor-page" data-editor-page="details" hidden>
+              <label>
+                <span>Гарантия</span>
+                <input name="guarantee" placeholder="24-часовая гарантия" />
+              </label>
+              <section class="admin-card">
+                <div class="admin-card__head">
+                  <h2>Преимущества</h2>
+                  <button class="admin-mini-button" type="button" data-add-benefit>+ Преимущество</button>
+                </div>
+                <div class="admin-stack" data-benefits-list></div>
+              </section>
+              <section class="admin-card">
+                <div class="admin-card__head">
+                  <h2>Условия и шаги</h2>
+                  <button class="admin-mini-button" type="button" data-add-detail>+ Пункт</button>
+                </div>
+                <div class="admin-stack" data-details-list></div>
+              </section>
+            </div>
+            <div class="editor-page" data-editor-page="settings" hidden>
+              <h2>Каталог и поиск</h2>
+              <div class="admin-grid">
+                <label>
+                  <span>Адрес товара</span>
+                  <input name="slug" placeholder="Заполнится из названия" required />
+                </label>
+                <label>
+                  <span>Порядок в каталоге</span>
+                  <input name="sortOrder" type="number" inputmode="numeric" value="100" />
+                </label>
+                <label>
+                  <span>Фильтры каталога</span>
+                  <input name="filters" placeholder="games, topup" />
+                </label>
+                <label>
+                  <span>Слова для поиска</span>
+                  <input name="aliases" placeholder="Фортнайт, Fortnite, Вбаксы" />
+                </label>
+              </div>
+              <p>Адрес создаётся из названия. При его изменении старые ссылки перестанут работать.</p>
+              <h2>Подборки и оформление</h2>
+              <div class="admin-grid">
+                <label>
+                  <span>Название в подборке</span>
+                  <input name="featuredTitle" placeholder="Fortnite Crew" />
+                </label>
+                <label>
+                  <span>Фоновая надпись</span>
+                  <input name="watermark" placeholder="FORTNITE" />
+                </label>
+                <label>
+                  <span>Обложка для компьютера</span>
+                  <input name="featuredImage" placeholder="assets/catalog/fort.jpeg" />
+                </label>
+                <label>
+                  <span>Обложка для телефона</span>
+                  <input name="featuredMobileImage" placeholder="assets/catalog/fort.jpeg" />
+                </label>
+                <label>
+                  <span>Цвет (HEX)</span>
+                  <input name="accent" placeholder="#8b5cf6" />
+                </label>
+                <label>
+                  <span>Цвет (RGB)</span>
+                  <input name="accentRgb" placeholder="139, 92, 246" />
+                </label>
+              </div>
+            </div>
             <div class="admin-actions">
+              <button class="admin-delete" type="button" data-delete-product>Удалить</button>
+              <span data-save-status role="status"></span>
               <button class="admin-button" type="submit">Сохранить</button>
-              <button class="admin-button admin-button--ghost" type="button" data-delete-product>Удалить</button>
-              <span data-save-status></span>
             </div>
           </form>
         </section>
       </div>
 
-      <section class="admin-steam" data-steam-panel hidden>
-        <div class="admin-layout admin-layout--steam">
-          <aside class="admin-sidebar">
-            <div class="admin-sidebar__head">
-              <span>Ключи игр</span>
-              <strong data-steam-count>0</strong>
+      <div class="admin-layout" data-steam-panel hidden>
+        <aside class="admin-sidebar">
+          <div class="admin-sidebar__head">
+            <h2>Ключи игр <span data-steam-count>0</span></h2>
+            <button class="admin-mini-button" type="button" data-new-steam-key>+ Новый ключ</button>
+          </div>
+          <label class="admin-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            <input data-steam-search type="search" aria-label="Поиск по списку" placeholder="Игра, регион или тег" />
+          </label>
+          <div class="admin-key-platforms" aria-label="Платформы ключей">
+            <button class="is-active" type="button" data-key-platform="all">
+              <span>Все</span>
+              <strong data-key-platform-count>0</strong>
+            </button>
+            <button type="button" data-key-platform="steam">
+              <span>Steam</span>
+              <strong data-key-platform-count>0</strong>
+            </button>
+            <button type="button" data-key-platform="rockstar">
+              <span>Rockstar</span>
+              <strong data-key-platform-count>0</strong>
+            </button>
+            <button type="button" data-key-platform="xbox-keys">
+              <span>Xbox</span>
+              <strong data-key-platform-count>0</strong>
+            </button>
+            <button type="button" data-key-platform="psn-keys">
+              <span>PSN / PS5</span>
+              <strong data-key-platform-count>0</strong>
+            </button>
+          </div>
+          <p class="admin-list-status" data-list-status role="status"></p>
+          <div class="admin-products" data-steam-list></div>
+          <details class="admin-import">
+            <summary>Импорт из файлов сайта</summary>
+            <p>Совпадающие записи в базе будут заменены.</p>
+            <button type="button" data-import-steam-keys>Импортировать ключи</button>
+          </details>
+        </aside>
+        <section class="admin-editor">
+          <form data-steam-form>
+            <button type="button" class="admin-back" data-back>← К списку ключей</button>
+            <div class="admin-editor__top">
+              <h1 tabindex="-1" data-steam-editor-title>Загрузка…</h1>
+              <label class="admin-toggle">
+                <input type="checkbox" name="keyActive" checked />
+                <span>На витрине</span>
+              </label>
             </div>
-            <div class="admin-key-platforms" aria-label="Платформы ключей">
-              <button class="is-active" type="button" data-key-platform="all">
-                <span>Все ключи</span>
-                <strong data-key-platform-count>0</strong>
-              </button>
-              <button type="button" data-key-platform="steam">
-                <span>Steam</span>
-                <strong data-key-platform-count>0</strong>
-              </button>
-              <button type="button" data-key-platform="rockstar">
-                <span>Rockstar</span>
-                <strong data-key-platform-count>0</strong>
-              </button>
-              <button type="button" data-key-platform="xbox-keys">
-                <span>Xbox</span>
-                <strong data-key-platform-count>0</strong>
-              </button>
-              <button type="button" data-key-platform="psn-keys">
-                <span>PSN / PS5</span>
-                <strong data-key-platform-count>0</strong>
-              </button>
+            <div class="editor-tabs" role="group" aria-label="Поля карточки">
+              <button type="button" data-page="main" aria-pressed="true">Карточка</button>
+              <button type="button" data-page="editions" aria-pressed="false">Издания и цены</button>
+              <button type="button" data-page="settings" aria-pressed="false">Настройки</button>
             </div>
-            <label class="admin-sidebar-search">
-              <span>Поиск по ключам</span>
-              <input data-steam-search type="search" placeholder="GTA, Spider-Man, RU/CIS..." />
-            </label>
-            <div class="admin-products" data-steam-list></div>
-          </aside>
-
-          <section class="admin-editor">
-            <form data-steam-form>
-              <div class="admin-editor__top">
-                <div>
-                  <p class="admin-eyebrow">Редактор ключей</p>
-                  <h1 data-steam-editor-title>Выберите ключ</h1>
-                </div>
-                <label class="admin-toggle">
-                  <input type="checkbox" name="keyActive" checked />
-                  <span>Активен</span>
+            <div class="editor-page" data-editor-page="main">
+              <div class="admin-grid">
+                <label>
+                  <span>Название</span>
+                  <input name="keyTitle" placeholder="Red Dead Redemption 2" required />
+                </label>
+                <label>
+                  <span>Платформа</span>
+                  <select name="keyPlatform">
+                    <option value="steam">Steam</option>
+                    <option value="rockstar">Rockstar</option>
+                    <option value="xbox-keys">Xbox ключи</option>
+                    <option value="psn-keys">PSN / PS5 ключи</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Регион</span>
+                  <input name="keyRegion" placeholder="RU/CIS" />
+                </label>
+                <label>
+                  <span>Файл обложки</span>
+                  <input name="keyCover" placeholder="rdr2.png или оставить пустым" />
+                </label>
+                <label>
+                  <span>Цена на карточке</span>
+                  <input name="keyPriceLabel" placeholder="от 1490 ₽" />
+                </label>
+                <label>
+                  <span>Базовая сумма, ₽</span>
+                  <input name="keyPriceValue" type="number" inputmode="numeric" placeholder="1490" />
                 </label>
               </div>
-
-              <div class="admin-editor-main">
-                <section class="admin-card admin-card--steam-main">
-                  <div class="admin-card__head">
-                    <div>
-                      <p class="admin-eyebrow">Карточка</p>
-                      <h2>Ключ / игра</h2>
-                    </div>
-                    <div class="admin-builder-tools">
-                      <button class="admin-mini-button" type="button" data-import-steam-keys>Залить ключи в Supabase</button>
-                      <button class="admin-mini-button" type="button" data-new-steam-key>Новый ключ</button>
-                    </div>
-                  </div>
-                  <div class="admin-grid">
-                    <label>
-                      <span>Платформа</span>
-                      <select name="keyPlatform">
-                        <option value="steam">Steam</option>
-                        <option value="rockstar">Rockstar</option>
-                        <option value="xbox-keys">Xbox ключи</option>
-                        <option value="psn-keys">PSN / PS5 ключи</option>
-                      </select>
-                    </label>
-                    <label>
-                      <span>Название</span>
-                      <input name="keyTitle" placeholder="Red Dead Redemption 2" required />
-                    </label>
-                    <label>
-                      <span>Регион</span>
-                      <input name="keyRegion" placeholder="RU/CIS" />
-                    </label>
-                    <label>
-                      <span>Цена текстом</span>
-                      <input name="keyPriceLabel" placeholder="от 1490 ₽" />
-                    </label>
-                    <label>
-                      <span>Цена числом</span>
-                      <input name="keyPriceValue" type="number" inputmode="numeric" placeholder="1490" />
-                    </label>
-                    <label>
-                      <span>Теги</span>
-                      <input name="keyTags" placeholder="RDR, Rockstar" />
-                    </label>
-                    <label>
-                      <span>Aliases поиска</span>
-                      <input name="keyAliases" placeholder="rdr, rdr2, ред дед" />
-                    </label>
-                    <label>
-                      <span>Обложка</span>
-                      <input name="keyCover" placeholder="rdr2.png или оставить пустым" />
-                    </label>
-                    <label>
-                      <span>Сортировка</span>
-                      <input name="keySortOrder" type="number" inputmode="numeric" value="100" />
-                    </label>
-                  </div>
-                </section>
-
-                <section class="admin-card admin-card--steam-editions">
-                  <div class="admin-card__head">
-                    <div>
-                      <p class="admin-eyebrow">Варианты</p>
-                      <h2>Издания и регионы</h2>
-                    </div>
-                    <button class="admin-mini-button" type="button" data-add-steam-edition>Добавить вариант</button>
-                  </div>
-                  <div class="admin-stack" data-steam-editions-list></div>
-                </section>
-
-                <div class="admin-actions">
-                  <button class="admin-button" type="submit">Сохранить ключ</button>
-                  <button class="admin-button admin-button--ghost" type="button" data-delete-steam-key>Удалить</button>
-                  <span data-steam-status></span>
+            </div>
+            <div class="editor-page" data-editor-page="editions" hidden>
+              <p>Для каждого издания укажите цену, которую увидит покупатель, и сумму для расчёта в корзине.</p>
+              <section class="admin-card">
+                <div class="admin-card__head">
+                  <h2>Издания и регионы</h2>
+                  <button class="admin-mini-button" type="button" data-add-steam-edition>+ Вариант</button>
                 </div>
+                <div class="admin-stack" data-steam-editions-list></div>
+              </section>
+            </div>
+            <div class="editor-page" data-editor-page="settings" hidden>
+              <div class="admin-grid">
+                <label>
+                  <span>Теги</span>
+                  <input name="keyTags" placeholder="RDR, Rockstar" />
+                </label>
+                <label>
+                  <span>Слова для поиска</span>
+                  <input name="keyAliases" placeholder="rdr, rdr2, ред дед" />
+                </label>
+                <label>
+                  <span>Порядок в списке</span>
+                  <input name="keySortOrder" type="number" inputmode="numeric" value="100" />
+                </label>
               </div>
-            </form>
-          </section>
-        </div>
-      </section>
+            </div>
+            <div class="admin-actions">
+              <button class="admin-delete" type="button" data-delete-steam-key>Удалить</button>
+              <span data-steam-status role="status"></span>
+              <button class="admin-button" type="submit">Сохранить</button>
+            </div>
+          </form>
+        </section>
+      </div>
     </section>
   </main>
 
@@ -368,7 +364,7 @@
   <script src="js/supabase-config.js?v=20261223-01"></script>
   <script src="js/products-data.js?v=20261223-01"></script>
   <script src="js/orders.js?v=20261223-01"></script>
-  <script src="js/admin.js?v=20261223-01"></script>
+  <script src="js/admin.js?v=20261223-01&amp;rev=2"></script>
 </body>
 
 </html>

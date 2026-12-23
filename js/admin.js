@@ -29,7 +29,7 @@
   var products = [];
   var steamKeys = [];
   var slugTouched = false;
-  var collapseStorageKey = "vstore-admin-collapsed-cards";
+  var productSearch = document.querySelector("[data-products-search]");
   var steamKeysPlatformSupported = true;
   var activeSteamPlatform = "all";
   var keyPlatformLabels = {
@@ -320,7 +320,10 @@
   }
 
   function setStatus(node, text) {
-    if (node) node.textContent = text || "";
+    if (!node) return;
+    node.textContent = text || "";
+    var panel = node.closest(".admin-layout");
+    if (panel) panel.querySelector("[data-list-status]").textContent = node.textContent;
   }
 
   function toList(value) {
@@ -512,7 +515,7 @@
     var nextPlatform = platform || getNewSteamKeyPlatform();
     return {
       platform: nextPlatform,
-      title: "Новый ключ",
+      title: "",
       region: "Global",
       priceLabel: "по запросу",
       priceValue: 0,
@@ -537,11 +540,11 @@
 
   function createEmptyProduct() {
     return {
-      slug: "new-product",
-      title: "Новый товар",
+      slug: "",
+      title: "",
       category: "Игры",
       filters: ["games"],
-      image: "assets/catalog/fort.jpeg",
+      image: "",
       featuredImage: "",
       featuredMobileImage: "",
       featuredTitle: "",
@@ -556,9 +559,9 @@
         { icon: "✓", label: "Ручная выдача" },
         { icon: "↯", label: "Ответ 5-15 минут" }
       ],
-      details: ["Коротко опишите, что получает покупатель."],
+      details: [],
       guarantee: "",
-      prices: [{ title: "Основные позиции", rows: [["Позиция", "по запросу"]] }],
+      prices: [],
       regions: [],
       active: true,
       sortOrder: 100
@@ -572,77 +575,118 @@
     return node;
   }
 
-  function getCollapsedCards() {
-    try {
-      return JSON.parse(localStorage.getItem(collapseStorageKey) || "{}");
-    } catch (error) {
-      return {};
-    }
-  }
-
-  function saveCollapsedCards(state) {
-    try {
-      localStorage.setItem(collapseStorageKey, JSON.stringify(state));
-    } catch (error) {
-      // LocalStorage can be disabled in private browsers; collapsing should still work.
-    }
-  }
-
-  function makeCollapseKey(card, index) {
-    var panel = card.closest("[data-steam-panel]") ? "keys" : "products";
-    var heading = card.querySelector(":scope > .admin-card__head h2");
-    var text = heading ? heading.textContent : "section-" + index;
-    return panel + "-" + text.toLowerCase().replace(/[^a-zа-я0-9]+/gi, "-");
-  }
-
-  function getCardTools(head) {
-    var tools = head.querySelector(":scope > .admin-builder-tools");
-    if (tools) return tools;
-
-    tools = createElement("div", "admin-builder-tools");
-    Array.from(head.children).forEach(function (child) {
-      if (child.tagName === "BUTTON") tools.appendChild(child);
+  function showPage(editor, page) {
+    editor.querySelectorAll("[data-page]").forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.dataset.page === page));
     });
-    head.appendChild(tools);
-    return tools;
+    editor.querySelectorAll("[data-editor-page]").forEach(function (section) {
+      section.hidden = section.dataset.editorPage !== page;
+    });
   }
 
-  function initCollapsibleCards() {
-    var state = getCollapsedCards();
-    document.querySelectorAll(".admin-editor-main > .admin-card").forEach(function (card, index) {
-      var head = card.querySelector(":scope > .admin-card__head");
-      if (!head || card.dataset.collapseReady === "true") return;
+  function canReplace(editor) {
+    return !editor.classList.contains("is-dirty") ||
+      window.confirm("Есть несохранённые изменения. Отменить их и продолжить?");
+  }
 
-      var key = card.dataset.collapseKey || makeCollapseKey(card, index);
-      var tools = getCardTools(head);
-      var toggle = createElement("button", "admin-mini-button admin-collapse-toggle", "Свернуть");
-      toggle.type = "button";
-      toggle.setAttribute("aria-expanded", "true");
-      tools.appendChild(toggle);
+  function resetEditor(editor, record, keepPage) {
+    editor.classList.remove("is-dirty");
+    editor.querySelector(".admin-delete").hidden = !record.id;
+    setStatus(editor.querySelector('[role="status"]'), "");
+    if (!keepPage) showPage(editor, "main");
+  }
 
-      function setCollapsed(collapsed, persist) {
-        card.classList.toggle("is-collapsed", collapsed);
-        toggle.textContent = collapsed ? "Развернуть" : "Свернуть";
-        toggle.setAttribute("aria-expanded", String(!collapsed));
-        if (persist) {
-          state[key] = collapsed;
-          saveCollapsedCards(state);
-        }
+  function openEditor(editor) {
+    editor.closest(".admin-layout").classList.add("is-editing");
+    window.scrollTo(0, 0);
+    editor.querySelector("h1").focus({ preventScroll: true });
+  }
+
+  function setupEditor(editor, status) {
+    var panel = editor.closest(".admin-layout");
+    function markDirty() {
+      editor.classList.add("is-dirty");
+      setStatus(status, "Не сохранено");
+    }
+    editor.addEventListener("input", function (event) {
+      markDirty();
+      if (event.target.name === "title") editorTitle.textContent = event.target.value.trim() || "Новый товар";
+      if (event.target.name === "keyTitle") steamEditorTitle.textContent = event.target.value.trim() || "Новый ключ";
+    });
+    editor.addEventListener("click", function (event) {
+      var button = event.target.closest("button");
+      if (!button) return;
+      if (button.hasAttribute("data-page")) showPage(editor, button.dataset.page);
+      if (button.matches(".admin-mini-button, .admin-icon-button")) markDirty();
+      if (button.matches(".admin-mini-button")) {
+        var section = button.closest(".admin-card, .admin-builder-card");
+        var added = section.querySelector(":scope > .admin-stack > :last-child");
+        if (added) added.querySelector("input, textarea").focus();
       }
-
-      setCollapsed(Boolean(state[key]), false);
-      toggle.addEventListener("click", function () {
-        setCollapsed(!card.classList.contains("is-collapsed"), true);
-      });
-      card.dataset.collapseReady = "true";
     });
+    // Reveal hidden required fields before native validation tries to focus them.
+    editor.addEventListener("invalid", function (event) {
+      var page = event.target.closest("[data-editor-page]");
+      if (page && editor.querySelector(":invalid") === event.target) showPage(editor, page.dataset.editorPage);
+    }, true);
+    editor.querySelector("[data-back]").addEventListener("click", function () {
+      if (!canReplace(editor)) return;
+      if (editor.classList.contains("is-dirty")) {
+        if (editor === form) fillForm(currentProduct);
+        else fillSteamForm(currentSteamKey);
+      }
+      setStatus(status, "");
+      panel.classList.remove("is-editing");
+      var selected = panel.querySelector(".admin-product.is-active") || panel.querySelector("input[type=search]");
+      selected.focus({ preventScroll: true });
+      selected.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  async function runAction(editor, action) {
+    var panel = editor.closest(".admin-layout");
+    if (panel.inert) return;
+    panel.inert = true;
+    try {
+      await action();
+    } catch (error) {
+      setStatus(editor.querySelector('[role="status"]'), "Ошибка: " + error.message);
+    } finally {
+      panel.inert = false;
+    }
+  }
+
+  function appendListItem(container, item, meta, selected, imagePath, select) {
+    var button = createElement("button", "admin-product");
+    button.type = "button";
+    button.classList.toggle("is-active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+    var icon = createElement("span", "admin-thumb", item.title.slice(0, 1));
+    if (imagePath) {
+      var image = document.createElement("img");
+      image.alt = "";
+      image.loading = "lazy";
+      image.addEventListener("error", function () { image.remove(); });
+      image.src = imagePath;
+      icon.appendChild(image);
+    }
+    icon.setAttribute("aria-hidden", "true");
+    button.appendChild(icon);
+    var label = createElement("span", "admin-item");
+    button.title = item.title;
+    label.appendChild(createElement("strong", null, item.title));
+    label.appendChild(createElement("small", null, meta));
+    button.appendChild(label);
+    if (!item.active) button.appendChild(createElement("small", "admin-hidden", "Скрыт"));
+    button.addEventListener("click", select);
+    container.appendChild(button);
   }
 
   function createInput(label, value, placeholder, datasetName) {
     var wrapper = createElement("label");
     var caption = createElement("span", null, label);
     var input = document.createElement("input");
-    input.value = value || "";
+    input.value = value == null ? "" : value;
     input.placeholder = placeholder || "";
     if (datasetName) input.dataset[datasetName] = "";
     wrapper.appendChild(caption);
@@ -655,7 +699,7 @@
     var caption = createElement("span", null, label);
     var input = document.createElement("textarea");
     input.rows = 3;
-    input.value = value || "";
+    input.value = value == null ? "" : value;
     input.placeholder = placeholder || "";
     if (datasetName) input.dataset[datasetName] = "";
     wrapper.appendChild(caption);
@@ -666,6 +710,7 @@
   function createRemoveButton(label) {
     var button = createElement("button", "admin-icon-button", label || "Удалить");
     button.type = "button";
+    if (label === "×") button.setAttribute("aria-label", "Удалить строку");
     button.addEventListener("click", function () {
       var card = button.closest("[data-builder-card]");
       if (card) card.remove();
@@ -679,7 +724,7 @@
     item.dataset.builderCard = "";
     item.dataset.benefitItem = "";
     item.appendChild(createInput("Иконка", benefit && benefit.icon, "✓", "benefitIcon"));
-    item.appendChild(createInput("Текст", benefit && benefit.label || benefit, "Официальное оформление", "benefitLabel"));
+    item.appendChild(createInput("Текст", typeof benefit === "string" ? benefit : benefit && benefit.label, "Официальное оформление", "benefitLabel"));
     item.appendChild(createRemoveButton("×"));
     benefitsList.appendChild(item);
   }
@@ -713,9 +758,11 @@
     var item = createElement("article", "admin-price-row");
     item.dataset.builderCard = "";
     item.dataset.priceRow = "";
+    item.originalDetails = details;
+    item.initialDescription = detailsValue;
     item.appendChild(createInput("Позиция", row && row[0], "1000 UC", "priceName"));
     item.appendChild(createInput("Цена", row && row[1], "990 ₽", "priceValue"));
-    item.appendChild(createTextarea("Мини-описание", detailsValue, "Заглушка: что получает покупатель, что нужно от него, гарантия", "priceDetails"));
+    item.appendChild(createTextarea("Мини-описание", detailsValue, "Что получит покупатель", "priceDetails"));
     item.appendChild(createRemoveButton("×"));
     container.appendChild(item);
   }
@@ -784,9 +831,10 @@
     item.dataset.steamEdition = "";
     item.appendChild(createInput("Издание", edition && edition.name, "Standard Edition", "steamEditionName"));
     item.appendChild(createInput("Регион", edition && edition.region, "Global", "steamEditionRegion"));
-    item.appendChild(createInput("Цена текстом", edition && edition.priceLabel, "от 1490 ₽", "steamEditionPriceLabel"));
-    item.appendChild(createInput("Цена числом", edition && edition.priceValue, "1490", "steamEditionPriceValue"));
-    item.appendChild(createTextarea("Пометка", edition && edition.note, "Например: ключ RU/CIS, Deluxe, DLC included", "steamEditionNote"));
+    item.appendChild(createInput("Цена на витрине", edition && edition.priceLabel, "от 1490 ₽", "steamEditionPriceLabel"));
+    item.appendChild(createInput("В корзине, ₽", edition && edition.priceValue, "1490", "steamEditionPriceValue"));
+    item.querySelector("[data-steam-edition-price-value]").type = "number";
+    item.appendChild(createTextarea("Пометка", edition && edition.note, "Например, включает все дополнения", "steamEditionNote"));
     item.appendChild(createRemoveButton("×"));
     steamEditionsList.appendChild(item);
   }
@@ -819,7 +867,9 @@
               row.querySelector("[data-price-value]").value.trim()
             ];
             var details = row.querySelector("[data-price-details]").value.trim();
-            if (details) {
+            if (row.originalDetails && details === row.initialDescription.trim()) {
+              priceRow.push(row.originalDetails);
+            } else if (details) {
               priceRow.push({ summary: details });
             }
             return priceRow;
@@ -866,20 +916,23 @@
   function renderList() {
     if (!list) return;
     list.replaceChildren();
-    if (count) count.textContent = String(products.length);
-
-    products.forEach(function (product) {
-      var button = document.createElement("button");
-      var title = createElement("strong", null, product.title);
-      var meta = createElement("span", null, product.slug + " · " + (product.active ? "активен" : "скрыт"));
-
-      button.className = "admin-product";
-      button.type = "button";
-      if (currentProduct && currentProduct.slug === product.slug) button.classList.add("is-active");
-      button.appendChild(title);
-      button.appendChild(meta);
-      button.addEventListener("click", function () { fillForm(product); });
-      list.appendChild(button);
+    var query = productSearch.value.trim().toLowerCase();
+    var visible = products.filter(function (product) {
+      return [product.title, product.slug, product.category, product.aliases, product.items]
+        .join(" ").toLowerCase().includes(query);
+    });
+    count.textContent = query ? visible.length + "/" + products.length : String(products.length);
+    if (!visible.length) {
+      list.appendChild(createElement("p", "admin-empty", query ? "Ничего не найдено" : "Добавьте первый товар"));
+    }
+    visible.forEach(function (product) {
+      var selected = currentProduct && currentProduct.id === product.id;
+      var meta = [product.category, product.priceFrom].filter(Boolean).join(" · ");
+      appendListItem(list, product, meta, selected, product.image, function () {
+        if (!selected && !canReplace(form)) return;
+        if (!selected) fillForm(product);
+        openEditor(form);
+      });
     });
   }
 
@@ -939,18 +992,14 @@
     }
 
     visibleKeys.forEach(function (item) {
-      var button = document.createElement("button");
-      var title = createElement("strong", null, item.title);
-      var editionsCount = normalizeSteamEditions(item).length;
-      var meta = createElement("span", null, getKeyPlatformLabel(item.platform) + " · " + (item.region || "Global") + " · " + editionsCount + " вар. · " + (item.active ? "активен" : "скрыт"));
-
-      button.className = "admin-product";
-      button.type = "button";
-      if (currentSteamKey && currentSteamKey.id === item.id) button.classList.add("is-active");
-      button.appendChild(title);
-      button.appendChild(meta);
-      button.addEventListener("click", function () { fillSteamForm(item); });
-      steamList.appendChild(button);
+      var selected = currentSteamKey && currentSteamKey.id === item.id;
+      var meta = [getKeyPlatformLabel(item.platform), item.region, item.priceLabel].filter(Boolean).join(" · ");
+      var cover = item.cover && !item.cover.includes("/") ? "assets/catalog/steam-keys/" + item.cover : item.cover;
+      appendListItem(steamList, item, meta, selected, cover, function () {
+        if (!selected && !canReplace(steamForm)) return;
+        if (!selected) fillSteamForm(item);
+        openEditor(steamForm);
+      });
     });
   }
 
@@ -961,7 +1010,8 @@
     regionsList.replaceChildren();
   }
 
-  function fillForm(product) {
+  function fillForm(product, keepPage) {
+    resetEditor(form, product, keepPage);
     currentProduct = product;
     slugTouched = Boolean(product.id);
     if (editorTitle) editorTitle.textContent = product.title || "Новый товар";
@@ -998,8 +1048,9 @@
     updatePreview();
   }
 
-  function fillSteamForm(item) {
+  function fillSteamForm(item, keepPage) {
     if (!steamForm) return;
+    resetEditor(steamForm, item, keepPage);
     currentSteamKey = item;
     if (steamEditorTitle) steamEditorTitle.textContent = item.title || "Новый ключ";
 
@@ -1074,10 +1125,10 @@
     var description = document.querySelector("[data-preview-description]");
     var price = document.querySelector("[data-preview-price]");
     var tags = document.querySelector("[data-preview-tags]");
-    var imagePath = form.elements.featuredImage.value.trim() || form.elements.image.value.trim() || "assets/catalog/fort.jpeg";
+    var imagePath = form.elements.image.value.trim() || "favicon.svg";
 
-    if (image) image.src = imagePath;
-    if (title) title.textContent = form.elements.featuredTitle.value.trim() || form.elements.title.value.trim() || "Товар";
+    if (image && image.getAttribute("src") !== imagePath) image.src = imagePath;
+    if (title) title.textContent = form.elements.title.value.trim() || "Товар";
     if (category) category.textContent = form.elements.category.value.trim() || "Категория";
     if (description) description.textContent = form.elements.description.value.trim() || "Описание товара появится здесь.";
     if (price) price.textContent = form.elements.priceFrom.value.trim() || "по запросу";
@@ -1106,16 +1157,20 @@
     renderList();
     if (products.length) fillForm(products[0]);
     else fillForm(createEmptyProduct());
-    setStatus(saveStatus, products.length ? "Готово" : "База пустая. Можно импортировать текущий каталог.");
+    setStatus(saveStatus, products.length ? "" : "База пустая. Можно импортировать текущий каталог.");
   }
 
-  async function saveProduct(event) {
-    event.preventDefault();
+  function sortRecords(a, b) {
+    return (a.platform || "").localeCompare(b.platform || "") ||
+      a.sortOrder - b.sortOrder || a.title.localeCompare(b.title, "ru");
+  }
+
+  async function saveProduct() {
     setStatus(saveStatus, "Сохраняю...");
 
     try {
       var product = readForm();
-      if (!product.slug || !product.title) throw new Error("Нужны slug и название.");
+      if (!product.slug || !product.title) throw new Error("Укажите название и адрес товара.");
 
       var row = productToRow(product);
       var request = currentProduct && currentProduct.id
@@ -1124,9 +1179,10 @@
       var result = await request;
 
       if (result.error) throw result.error;
+      var saved = rowToProduct(result.data);
+      products = products.filter(function (entry) { return entry.id !== saved.id; }).concat(saved).sort(sortRecords);
+      fillForm(saved, true);
       setStatus(saveStatus, "Сохранено");
-      await loadProducts();
-      if (result.data) fillForm(rowToProduct(result.data));
     } catch (error) {
       setStatus(saveStatus, "Ошибка: " + error.message);
     }
@@ -1144,6 +1200,7 @@
     }
 
     currentProduct = null;
+    productsPanel.classList.remove("is-editing");
     await loadProducts();
   }
 
@@ -1208,7 +1265,7 @@
       if (!steamKeysPlatformSupported) {
         setStatus(steamStatus, "Ключи загружены в старом режиме. " + getPlatformMigrationHint());
       } else {
-        setStatus(steamStatus, steamKeys.length ? "Готово" : "Таблица пустая. Можно импортировать текущие ключи.");
+        setStatus(steamStatus, steamKeys.length ? "" : "Таблица пустая. Можно импортировать текущие ключи.");
       }
     } catch (error) {
       steamKeys = [];
@@ -1217,8 +1274,7 @@
     }
   }
 
-  async function saveSteamKey(event) {
-    event.preventDefault();
+  async function saveSteamKey() {
     setStatus(steamStatus, "Сохраняю ключ...");
 
     try {
@@ -1243,9 +1299,11 @@
       }
 
       if (result.error) throw result.error;
+      var saved = rowToSteamKey(result.data);
+      steamKeys = steamKeys.filter(function (entry) { return entry.id !== saved.id; }).concat(saved).sort(sortRecords);
+      if (activeSteamPlatform !== "all") activeSteamPlatform = saved.platform;
+      fillSteamForm(saved, true);
       setStatus(steamStatus, "Ключ сохранён");
-      await loadSteamKeys();
-      if (result.data) fillSteamForm(rowToSteamKey(result.data));
     } catch (error) {
       setStatus(steamStatus, "Ошибка: " + error.message);
     }
@@ -1263,6 +1321,7 @@
     }
 
     currentSteamKey = null;
+    steamPanel.classList.remove("is-editing");
     await loadSteamKeys();
   }
 
@@ -1319,11 +1378,8 @@
     document.querySelectorAll("[data-admin-tab]").forEach(function (button) {
       button.classList.toggle("is-active", button.dataset.adminTab === tab);
     });
-    if (isSteam && !steamKeys.length) loadSteamKeys();
-    window.requestAnimationFrame(function () {
-      var target = tab === "orders" ? orders : isSteam ? steamPanel : productsPanel;
-      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    if (isSteam && !currentSteamKey) runAction(steamForm, loadSteamKeys);
+    window.scrollTo(0, 0);
   }
 
   async function enterAdmin(session) {
@@ -1354,7 +1410,7 @@
 
     setStatus(loginStatus, "");
     showAdmin();
-    loadProducts();
+    runAction(form, loadProducts);
     switchAdminTab(window.location.hash === "#orders" ? "orders" : window.location.hash === "#steam" ? "steam" : "products");
     return true;
   }
@@ -1406,7 +1462,18 @@
   }
 
   if (form) {
-    form.addEventListener("submit", saveProduct);
+    setupEditor(form, saveStatus);
+    productSearch.addEventListener("input", renderList);
+    window.addEventListener("beforeunload", function (event) {
+      if (!adminView.hidden && adminView.querySelector(".is-dirty")) {
+        event.preventDefault();
+        event.returnValue = true;
+      }
+    });
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      runAction(form, saveProduct);
+    });
     form.addEventListener("input", function (event) {
       if (event.target.name === "slug") slugTouched = true;
       if (event.target.name === "title" && !slugTouched) {
@@ -1417,7 +1484,11 @@
   }
 
   if (steamForm) {
-    steamForm.addEventListener("submit", saveSteamKey);
+    setupEditor(steamForm, steamStatus);
+    steamForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      runAction(steamForm, saveSteamKey);
+    });
   }
 
   if (steamSearchInput) {
@@ -1426,8 +1497,9 @@
 
   steamPlatformTabs.forEach(function (button) {
     button.addEventListener("click", function () {
+      if (activeSteamPlatform === button.dataset.keyPlatform || !canReplace(steamForm)) return;
       activeSteamPlatform = button.dataset.keyPlatform || "all";
-      renderSteamList();
+      steamSearchInput.value = "";
 
       var firstVisibleKey = steamKeys.find(function (item) {
         return activeSteamPlatform === "all" || (item.platform || "steam") === activeSteamPlatform;
@@ -1447,6 +1519,7 @@
   var signOut = document.querySelector("[data-sign-out]");
   if (signOut) {
     signOut.addEventListener("click", async function () {
+      if (!canReplace(form) || !canReplace(steamForm)) return;
       showLogin();
       try {
         await client.auth.signOut({ scope: "local" });
@@ -1460,23 +1533,35 @@
   var newProduct = document.querySelector("[data-new-product]");
   if (newProduct) {
     newProduct.addEventListener("click", function () {
+      if (!canReplace(form)) return;
+      productSearch.value = "";
       fillForm(createEmptyProduct());
-      slugTouched = false;
-      setStatus(saveStatus, "Новый товар. Slug заполнится от названия.");
+      openEditor(form);
+      form.elements.title.select();
     });
   }
 
   var importProducts = document.querySelector("[data-import-products]");
-  if (importProducts) importProducts.addEventListener("click", importStaticProducts);
+  if (importProducts) importProducts.addEventListener("click", function () {
+    if (!canReplace(form) || !window.confirm("Импорт заменит совпадающие записи данными из файлов сайта. Продолжить?")) return;
+    runAction(form, importStaticProducts);
+  });
 
   var importSteamKeys = document.querySelector("[data-import-steam-keys]");
-  if (importSteamKeys) importSteamKeys.addEventListener("click", importStaticSteamKeys);
+  if (importSteamKeys) importSteamKeys.addEventListener("click", function () {
+    if (!canReplace(steamForm) || !window.confirm("Импорт заменит совпадающие записи данными из файлов сайта. Продолжить?")) return;
+    runAction(steamForm, importStaticSteamKeys);
+  });
 
   var deleteButton = document.querySelector("[data-delete-product]");
-  if (deleteButton) deleteButton.addEventListener("click", deleteProduct);
+  if (deleteButton) deleteButton.addEventListener("click", function () {
+    runAction(form, deleteProduct);
+  });
 
   var deleteSteamButton = document.querySelector("[data-delete-steam-key]");
-  if (deleteSteamButton) deleteSteamButton.addEventListener("click", deleteSteamKey);
+  if (deleteSteamButton) deleteSteamButton.addEventListener("click", function () {
+    runAction(steamForm, deleteSteamKey);
+  });
 
   var addBenefit = document.querySelector("[data-add-benefit]");
   if (addBenefit) addBenefit.addEventListener("click", function () { appendBenefit({ icon: "✓", label: "" }); });
@@ -1484,8 +1569,11 @@
   var newSteamKey = document.querySelector("[data-new-steam-key]");
   if (newSteamKey) {
     newSteamKey.addEventListener("click", function () {
+      if (!canReplace(steamForm)) return;
+      steamSearchInput.value = "";
       fillSteamForm(createEmptySteamKey(getNewSteamKeyPlatform()));
-      setStatus(steamStatus, "Новый ключ для " + getKeyPlatformLabel(getNewSteamKeyPlatform()) + ".");
+      openEditor(steamForm);
+      steamForm.elements.keyTitle.select();
     });
   }
 
@@ -1509,6 +1597,5 @@
     appendRegion({ code: "", name: "", currency: "", prices: [{ title: "Прайс", rows: [["", ""]] }] });
   });
 
-  initCollapsibleCards();
   init();
 })();
