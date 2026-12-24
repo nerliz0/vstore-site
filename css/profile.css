@@ -55,19 +55,16 @@
   color: #3c2c59;
 }
 .portrait:not([hidden]) + div h1 { font-size: clamp(26px, 3.25vw, 46px); letter-spacing: -.045em; }
-.portrait {
+.identity button.portrait {
   position: relative;
-  display: grid;
-  place-items: center;
+  justify-content: center;
+  padding: 0;
   flex: none;
   width: clamp(80px, 8vw, 112px);
   aspect-ratio: 1;
   border-radius: 50%;
   border: 4px solid #fff9f4;
   background: #422779;
-  color: white;
-  font-size: 32px;
-  font-weight: 720;
   box-shadow: 0 6px 0 #46257022;
 }
 .portrait img { position: absolute; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
@@ -81,10 +78,34 @@
 }
 .identity button { border-radius: 32px; gap: 10px; font-weight: 620; }
 .identity button:disabled { opacity: .6; cursor: progress; }
-#login { margin-top: 26px; padding: 14px 24px; color: #221938; background: white; }
-#login svg { stroke: none; }
-#logout { margin-top: 24px; background: #ffffff60; padding: 11px 18px; font-size: 14px; }
-#logout svg { width: 18px; }
+.sign-in { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.sign-in button {
+  min-height: 48px;
+  padding: 13px 19px;
+  font-size: 15px;
+  justify-content: center;
+  white-space: nowrap;
+}
+#login { color: #221938; background: white; }
+#login-telegram { color: white; background: #086ca8; }
+.sign-in svg { stroke: none; }
+#sign-in-hint { flex-basis: 100%; max-width: 470px; font-size: 13px; line-height: 1.45; color: #392e50; }
+.account-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px; }
+.account-tools button { background: #ffffff60; padding: 11px 16px; font-size: 14px; min-height: 44px; }
+.account-tools svg { width: 18px; }
+.identity #manage-logins { color: white; background: #281941; }
+.identity .portrait svg {
+  position: absolute;
+  bottom: -3%;
+  right: -3%;
+  width: clamp(24px, 30%, 34px);
+  height: auto;
+  padding: 5px;
+  color: #fff;
+  background: #281941;
+  border: 2px solid #fff9f4;
+  border-radius: 50%;
+}
 #change-cover {
   position: absolute;
   top: 16px;
@@ -155,7 +176,7 @@
 @media (hover: hover) {
   #change-cover:hover { background: #241735; }
   #logout:hover { background: #ffffffa8; }
-  #login:hover { box-shadow: 0 6px 22px #49207a27; }
+  .sign-in button:hover { box-shadow: 0 6px 22px #49207a27; }
   .profile-actions button:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color) 50%, transparent); }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -180,7 +201,9 @@
   .identity-copy { padding: 24px 0 24px 22px; width: 58%; }
   .identity h1 { font-size: clamp(28px, 5vw, 36px); }
   .identity #status { font-size: 14px; margin-top: 6px; }
-  #login, #logout { margin-top: 18px; padding: 12px 16px; font-size: 14px; }
+  .sign-in { margin-top: 16px; gap: 8px; }
+  .sign-in button, .account-tools button { padding: 12px 16px; font-size: 14px; }
+  .account-tools { margin-top: 18px; }
   #change-cover { right: 10px; top: 10px; width: 38px; height: 38px; }
   .profile-actions { margin-top: 12px; gap: 8px; }
   .profile-actions button { padding: 12px 4px; flex-direction: column; border-radius: 16px; text-align: center; font-size: clamp(13px,3.8vw,16px); gap: 6px; }
@@ -197,7 +220,7 @@
   .rail small { font-size: 13px; padding-bottom: 10px; }
   .rail .favorite-toggle { width: 32px; height: 32px; top: 6px; right: 6px; }
   .rail .favorite-toggle svg { width: 17px; }
-  .portrait { width: 58px; font-size: 23px; border-width: 3px; }
+  .identity button.portrait { width: 58px; border-width: 3px; }
 }
 @media (max-width: 580px) {
   .identity { align-items: start; min-height: 248px; }
@@ -206,8 +229,88 @@
   .identity h1 { font-size: clamp(24px, 7.3vw, 34px); }
   .identity::before { width: 90%; top: 30%; right: -27%; }
   .mascot { width: 72%; max-width: 271px; right: max(-14%, -48px); }
-  #login, #logout { padding: 12px 13px; gap: 7px; font-size: 13px; text-align: left; }
-  #login { white-space: nowrap; }
+  .sign-in button, .account-tools button { padding: 12px 13px; gap: 7px; font-size: 13px; text-align: left; }
+  .sign-in { display: grid; justify-items: start; }
+  .sign-in button { min-width: 200px; }
+  #sign-in-hint { font-size: 12px; max-width: 220px; }
+  .identity:has(.account-tools:not([hidden])) .mascot { width: min(57%, 217px); }
+  .identity:has(.sign-in:not([hidden])) .mascot { width: 62%; max-width: 240px; }
   .identity #status { font-size: 13px; }
   .portrait:not([hidden]) + div h1 { font-size: clamp(20px, 5.6vw, 26px); }
+}
+
+html:has(.profile-modal[open]) { overflow: hidden; }
+.profile-modal {
+  margin: auto;
+  width: min(406px, 94vw);
+  max-height: 90vh;
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+  color: #faf8ff;
+  background: #1c1b22;
+  border: 1px solid #ffffff17;
+  border-radius: 26px;
+  padding: clamp(18px, 5vw, 26px);
+  box-shadow: 0 26px 90px #07041080;
+}
+.profile-modal::backdrop { background: #090710bc; }
+.profile-modal h2 { font-size: clamp(21px, 6vw, 26px); letter-spacing: -.04em; padding-right: 38px; }
+.profile-modal p { margin-top: 16px; font-size: 14px; line-height: 1.45; color: #c1bdcc; }
+.profile-modal p:empty { display: none; }
+.profile-modal [role="status"] { color: #e2d5ff; }
+.profile-modal button {
+  color: #211532;
+  background: var(--lilac);
+  border: none;
+  border-radius: 36px;
+  padding: 0 16px;
+  min-height: 44px;
+  cursor: pointer;
+  font: 650 14px var(--font);
+}
+.profile-modal button:disabled { opacity: .55; cursor: default; }
+.profile-modal .dismiss {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 44px;
+  font: 26px/1 var(--font);
+  padding: 0;
+  color: #dad4e6;
+  background: transparent;
+}
+.avatar-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0 16px; }
+.avatar-grid button {
+  position: relative;
+  padding: 0;
+  border-radius: 50%;
+  background: #302939;
+  aspect-ratio: 1;
+  box-shadow: 0 0 0 2px #1c1b22;
+}
+.avatar-grid img { display: block; width: 100%; border-radius: 50%; }
+.avatar-grid [aria-pressed=true] { box-shadow: 0 0 0 3px #1c1b22, 0 0 0 6px var(--lilac); }
+.avatar-grid [aria-pressed=true]::after {
+  content: "✓";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: var(--lilac);
+  color: #221438;
+  width: 25px;
+  line-height: 25px;
+  border-radius: 50%;
+}
+.profile-modal .apply-avatar { width: 100%; margin-top: 16px; font-size: 16px; min-height: 48px; }
+.provider { display: flex; align-items: center; gap: 8px; margin-top: 14px; min-height: 48px; }
+.provider strong { flex: 1; }
+.provider span { font-size: 14px; color: #8de5c4; }
+.provider svg { stroke: none; color: #4ab6f8; }
+@media (max-width: 380px) {
+  .account-tools button { padding-inline: 10px; gap: 5px; }
+  .provider button { padding-inline: 10px; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .avatar-grid button { transition: transform .32s ease; }
+  .avatar-grid button:enabled:hover { transform: translateY(-3px) scale(1.05); }
 }

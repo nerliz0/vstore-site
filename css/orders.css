@@ -87,7 +87,7 @@ body:has(.checkout-sheet[open]) { overflow: hidden; }
   padding: 0;
   counter-reset: step;
 }
-.orders .order-progress li {
+:is(.orders,.checkout-sheet) .order-progress li {
   position: relative;
   counter-increment: step;
   flex-direction: column;
@@ -117,14 +117,27 @@ body:has(.checkout-sheet[open]) { overflow: hidden; }
   left: calc(50% + 17px);
   width: calc(100% - 34px);
 }
-.orders .order-progress .passed { color: #91e6ce; }
+:is(.orders,.checkout-sheet) .order-progress .passed { color: #91e6ce; }
 .order-progress .passed::before { content: "✓"; background: #264740; }
 .order-progress .passed:not(:last-child)::after { background: #428478; }
-.orders .order-progress [aria-current] { color: #d3bfff; font-weight: 700; }
+:is(.orders,.checkout-sheet) .order-progress [aria-current] { color: #d3bfff; font-weight: 700; }
 .order-progress [aria-current]::before { background: var(--violet); color: #191429; }
 @media (max-width: 640px) {
-  .order-progress { grid-template-columns: 1fr; gap: 12px; }
+  .orders .order-progress { grid-template-columns: 1fr; gap: 12px; }
   .orders .order-progress li { flex-direction: row; gap: 12px; }
-  .order-progress li:not(:last-child)::after { top: 29px; left: 12px; width: 2px; height: 6px; }
+  .orders .order-progress li:not(:last-child)::after { top: 29px; left: 12px; width: 2px; height: 6px; }
   .order-filters input { flex-basis: 100%; }
 }
+
+.orders .order-repeat { display: block; width: fit-content; margin-top: 6px; font-size: 14px; }
+.orders details { scroll-margin-top: calc(var(--header-offset,0px) + 10px); }
+.checkout-sheet small { display: block; color: #c5b9e8; margin-top: 4px; }
+.checkout-sheet .order-progress { margin: 20px 0; }
+.checkout-sheet .order-progress li {
+  font-size: clamp(10px,2.7vw,12px);
+  letter-spacing: -.025em;
+  gap: 6px;
+}
+.checkout-sheet .order-progress li::before { font-size: 13px; }
+.order-receipt { color: var(--violet); font-size: 17px; font-weight: 650; letter-spacing: .03em; }
+.checkout-sheet .order-secondary { background: transparent; color: #c6c1d4; }

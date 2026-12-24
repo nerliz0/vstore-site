@@ -380,3 +380,50 @@ test("customer cache keys isolate guest and signed in users", () => {
   storage.set("vstore-customer-v1",JSON.stringify({user:{id:"bob"}}));
   assert.ok(!storage.has(customerContext(storage).key(key)));
 });
+
+function productOptions() {
+  const context = { window: {} };
+  vm.runInNewContext(read("js/product-options.js"), context);
+  return context.window.VSTORE_OPTIONS;
+}
+
+test("pack comparison includes bonuses and rejects ties, quotes and mixed units", () => {
+  const { price, bestValue } = productOptions();
+  assert.equal(price("от 1 100 ₽"), 1100);
+  assert.equal(price("по запросу"), 0);
+  assert.equal(price("100–200 ₽"), 0);
+  assert.equal(bestValue([["100 GC","90 ₽"],["500 + 100 GC","500 ₽"]]), 1);
+  assert.equal(bestValue([["100 GC","90 ₽"],["500 GC","450 ₽"]]), -1);
+  assert.equal(bestValue([["100 GC","90 ₽"],["500 UC","400 ₽"]]), -1);
+  assert.equal(bestValue([["50 ⭐","75 ₽"],["100 ⭐","от 120 ₽"]]), -1);
+  assert.equal(bestValue([["50 ⭐","75 ₽"],["100 ⭐","по запросу"]]), -1);
+  assert.equal(bestValue([["1 месяц","99 ₽"],["1 год","900 ₽"]]), -1);
+  assert.equal(bestValue([["100 UC","90 ₽"]]), -1);
+});
+
+test("recipient settings can override a single price group without changing the others", () => {
+  const { recipient } = productOptions();
+  const pubg = loadStaticProducts().find(p => p.slug === "pubg-battlegrounds");
+  const [uc, gc] = pubg.prices;
+  assert.equal(recipient(pubg.slug, uc), "pubg");
+  assert.equal(recipient(pubg.slug, gc), "none");
+  assert.equal(recipient(pubg.slug, {...uc,recipient:"none"}), "none");
+  assert.equal(recipient("Genshin Impact",gc), "genshin");
+  assert.equal(recipient("telegram-premium",gc), "telegram");
+  assert.equal(recipient("new-product",{...gc,recipient:"steam"}), "steam");
+  assert.equal(recipient("new-product",{...gc,recipient:"password"}), "none");
+});
+
+test("different game IDs stay separate and never enter the shared cart or recent purchases", () => {
+  const storage = new Map(), session = new Map();
+  const cart = cartContext(storage, session);
+  const item = {slug:"pubg-battlegrounds",optionName:"660 UC",priceValue:820,quantity:2,tabOnly:true};
+  cart.add({...item,note:"ID игрока: 5123456789"});
+  cart.add({...item,note:"ID игрока: 5123456788"});
+  assert.equal(cart.getItems().length,2);
+  assert.equal(cart.getTotal(),3280);
+  assert.equal(cart.getRecent(item.slug),null);
+  assert.equal(cartContext(storage,session).getCount(),4);
+  assert.equal(cartContext(storage,new Map()).getCount(),0);
+  assert.ok(!JSON.stringify([...storage]).includes("512345678"));
+});

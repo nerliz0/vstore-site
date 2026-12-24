@@ -19,11 +19,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261223-01" />
-  <link rel="stylesheet" href="css/store.css?v=20261223-01" />
-  <link rel="stylesheet" href="css/storefront.css?v=20261223-01" />
-  <link rel="stylesheet" href="css/product.css?v=20261223-01" />
-  <link rel="stylesheet" href="css/orders.css?v=20261223-01" />
+  <link rel="stylesheet" href="css/style.css?v=20261223-02" />
+  <link rel="stylesheet" href="css/store.css?v=20261223-02" />
+  <link rel="stylesheet" href="css/storefront.css?v=20261223-02" />
+  <link rel="stylesheet" href="css/product.css?v=20261223-02" />
+  <link rel="stylesheet" href="css/orders.css?v=20261223-02" />
 </head>
 
 <body class="storefront">
@@ -60,10 +60,14 @@
         </nav>
 
         <div class="service-heading" data-product-panel>
+          <img class="service-mural" data-product-mural alt="" hidden />
           <div class="service-logo"><img data-product-image alt="" /></div>
           <div>
-            <p data-product-category></p>
             <h1 data-product-title>Товар</h1>
+            <p class="service-meta">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Ответ за 5–15 минут
+              <span>Через Telegram</span>
+            </p>
           </div>
           <div class="product-actions"></div>
         </div>
@@ -93,7 +97,7 @@
               </div>
               <div class="product-price-groups" data-product-prices aria-live="polite"></div>
             </div>
-            <aside class="product-order is-empty" data-product-order-panel>
+            <aside class="product-order is-empty" data-product-order-panel aria-label="Ваш заказ">
               <div class="product-order__top">
                 <div class="product-order__icon">
                   <img data-order-image alt="" />
@@ -102,28 +106,31 @@
                   <p class="product-order__eyebrow">Ваш заказ</p>
                   <strong data-order-product>Товар не выбран</strong>
                 </div>
+                <button class="order-close" type="button" aria-label="Вернуться к выбору" data-sheet-close>×</button>
               </div>
               <div class="product-order__details">
+                <div><span>Позиция</span><strong data-order-name>Выберите вариант</strong></div>
+                <div data-order-region-row hidden><span>Регион</span><strong data-order-region></strong></div>
+                <div class="order-quantity">
+                  <span>Количество</span>
+                  <div class="order-stepper">
+                    <button type="button" data-less aria-label="Уменьшить количество">−</button>
+                    <output data-quantity>1</output>
+                    <button type="button" data-more aria-label="Увеличить количество">+</button>
+                  </div>
+                </div>
+              </div>
+              <div class="order-recipient" data-recipient hidden>
                 <div>
-                  <span>Позиция</span>
-                  <strong data-order-name>Выберите вариант</strong>
+                  <label for="order-account" data-recipient-label></label>
+                  <button type="button" data-help-toggle aria-expanded="false" aria-controls="recipient-hint"></button>
                 </div>
-                <div>
-                  <span>Цена</span>
-                  <strong data-order-price>—</strong>
-                </div>
-                <div data-order-region-row hidden>
-                  <span>Регион</span>
-                  <strong data-order-region>—</strong>
-                </div>
-                <div>
-                  <span>Выдача</span>
-                  <strong>Ручная</strong>
-                </div>
-                <div>
-                  <span>Ответ</span>
-                  <strong>5–15 минут</strong>
-                </div>
+                <p id="recipient-hint" hidden></p>
+                <input id="order-account" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="recipient-hint order-privacy" />
+                <label data-server hidden>Сервер
+                  <select aria-label="Сервер"></select>
+                </label>
+                <p id="order-privacy">Данные получателя попадут в ссылку Telegram. Не вводите пароли и коды входа.</p>
               </div>
               <section class="product-order__note" data-order-note hidden>
                 <button class="product-order__note-toggle" type="button" data-order-note-toggle aria-expanded="false">
@@ -132,11 +139,19 @@
                 </button>
                 <div class="product-order__note-body" data-order-note-body hidden></div>
               </section>
-              <div class="product-order__actions">
-                <button class="btn product-order__button" type="button" data-add-cart>Добавить в корзину</button>
-                <a class="product-order__buy-now" data-order-link href="https://t.me/MenagerVstore" target="_blank" rel="noopener noreferrer">Купить в Telegram</a>
+              <div class="order-total">
+                <span>Итого</span>
+                <strong data-order-price aria-live="polite">—</strong>
               </div>
-              <button class="product-order__clear" type="button" data-order-clear>Очистить выбор</button>
+              <p class="order-error" role="alert" data-order-error hidden></p>
+              <div class="product-order__actions">
+                <a class="product-order__button" data-order-link href="https://t.me/MenagerVstore" target="_blank" rel="noopener noreferrer">Оформить в Telegram</a>
+                <button class="product-order__buy-now" type="button" data-add-cart>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14l1 14H4zM9 10V6a3 3 0 0 1 6 0v4"/></svg>
+                  Добавить в корзину
+                </button>
+              </div>
+              <button class="product-order__clear" type="button" data-order-clear>Сбросить выбор</button>
             </aside>
           </div>
         </section>
@@ -157,19 +172,26 @@
     </footer>
   </main>
 
-  <script defer src="js/config.js?v=20261223-01"></script>
-  <script defer src="js/products-data.js?v=20261223-01"></script>
-  <script defer src="js/supabase-config.js?v=20261223-01"></script>
-  <script defer src="js/supabase-products.js?v=20261223-01"></script>
-  <script defer src="js/storefront.js?v=20261223-01"></script>
-  <script defer src="js/customer.js?v=20261223-01"></script>
-  <script defer src="js/orders.js?v=20261223-01"></script>
-  <script defer src="js/cart.js?v=20261223-01"></script>
-  <script defer src="js/favorites.js?v=20261223-01"></script>
-  <script defer src="js/steam-topup.js?v=20261223-01"></script>
-  <script defer src="js/steam-keys.js?v=20261223-01"></script>
-  <script defer src="js/main.js?v=20261223-01"></script>
-  <script defer src="js/product.js?v=20261223-01"></script>
+  <button type="button" class="order-bar" data-order-bar hidden aria-haspopup="dialog">
+    <span><strong data-order-name></strong><small data-order-price></small></span>
+    <b>Купить →</b>
+  </button>
+  <dialog class="order-sheet" aria-label="Ваш заказ" data-order-sheet></dialog>
+
+  <script defer src="js/config.js?v=20261223-02"></script>
+  <script defer src="js/products-data.js?v=20261223-02"></script>
+  <script defer src="js/supabase-config.js?v=20261223-02"></script>
+  <script defer src="js/supabase-products.js?v=20261223-02"></script>
+  <script defer src="js/storefront.js?v=20261223-02"></script>
+  <script defer src="js/customer.js?v=20261223-02"></script>
+  <script defer src="js/orders.js?v=20261223-02"></script>
+  <script defer src="js/cart.js?v=20261223-02"></script>
+  <script defer src="js/favorites.js?v=20261223-02"></script>
+  <script defer src="js/steam-topup.js?v=20261223-02"></script>
+  <script defer src="js/steam-keys.js?v=20261223-02"></script>
+  <script defer src="js/main.js?v=20261223-02"></script>
+  <script defer src="js/product-options.js?v=20261223-02"></script>
+  <script defer src="js/product.js?v=20261223-02"></script>
 </body>
 
 </html>

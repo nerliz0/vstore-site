@@ -23,14 +23,34 @@
     url.searchParams.set("text", "Заказ Vstore " + number(id) + "\n" + (url.searchParams.get("text") || ""));
     return url.href;
   }
-  function lines(items) {
+  async function addRepeatLink(container, item) {
+    await window.VSTORE_PRODUCTS_READY;
+    // Orders intentionally have no recipient or internal cart IDs. Only link an unambiguous live option.
+    const matches = (window.VSTORE_PRODUCTS || []).filter(product => {
+      if (product.title !== item.title || product.slug === "steam") return false;
+      const groups = product.regions?.length
+        ? product.regions.find(region => region.name === item.region)?.prices : product.prices;
+      return groups?.flatMap(group => group.rows).filter(row => row[0] === item.option).length === 1;
+    });
+    if (matches.length !== 1) return;
+    const link = node("a","Повторить покупку →","order-repeat");
+    const params = new URLSearchParams({
+      item: matches[0].slug, repeat: item.option, region: item.region, qty: item.quantity
+    });
+    link.href = "product.html?" + params;
+    container.append(link);
+  }
+
+  function lines(items, { selection, repeat } = {}) {
     const list = node("ul");
-    for (const item of items) {
+    items.forEach((item,index) => {
       const row = node("li");
-      row.append(node("span",[item.title,item.option,item.region].filter(Boolean).join(" · ")),
-        node("b",item.quantity + " × " + (item.price ? money(item.price) : "по запросу")));
+      const description = node("span",[item.title,item.option,item.region].filter(Boolean).join(" · "));
+      if (selection?.[index]?.tabOnly) description.append(node("small",selection[index].note));
+      if (repeat) addRepeatLink(description, item);
+      row.append(description, node("b",item.quantity + " × " + (item.price ? money(item.price) : "по запросу")));
       list.append(row);
-    }
+    });
     return list;
   }
   function checkout(event, selection, link) {
@@ -58,7 +78,7 @@
     dismiss.onclick = () => popup.close();
     popup.onclose = () => popup.remove();
     popup.oncancel = e => { if (dismiss.disabled) e.preventDefault(); };
-    popup.append(title, lines(items), node("strong","Предварительно · " + total(items)), info, submit, send, dismiss);
+    popup.append(title, lines(items, {selection}), node("strong","Предварительно · " + total(items)), info, submit, send, dismiss);
     document.body.append(popup);
     popup.showModal();
     const request = crypto.randomUUID();
@@ -72,14 +92,20 @@
           p_owner: customer.owner, p_request: request, p_items: items
         }).abortSignal(AbortSignal.timeout(15000));
         if (result.error || !result.data) throw result.error;
-        title.textContent = "Заказ " + number(result.data);
+        title.textContent = "Заказ создан";
+        const receipt = node("div",number(result.data),"order-receipt");
+        title.after(receipt, progress("new", true));
+        const track = node("a","Отследить в профиле");
+        track.href = "profile.html?view=orders#order-" + result.data;
+        send.after(track);
+        popup.scrollTop = 0;
         submit.hidden = true;
         dismiss.textContent = "Закрыть";
         info.textContent = "Заказ в профиле. Отправьте готовое сообщение менеджеру, чтобы согласовать оплату.";
         send.textContent = "Продолжить в Telegram";
         send.href = telegram(link, result.data);
         send.hidden = false;
-        send.focus();
+        send.focus({preventScroll:true});
         window.dispatchEvent(new CustomEvent("vstore:order-created"));
       } catch (error) {
         info.textContent = error?.message === "Order limit" ? "Слишком много заказов. Подождите 10 минут."
@@ -95,13 +121,14 @@
     return true;
   }
 
-  function progress(state) {
+  function progress(state, compact = false) {
     if (state === "cancelled") return node("p","Заказ отменён. Если остались вопросы, напишите менеджеру.");
     const steps = ["new","waiting","paid","working","done"];
+    const brief = ["Создан", "К оплате", "Оплачен", "Выдача", "Готово"];
     const list = node("ol","","order-progress");
     list.setAttribute("aria-label","Этапы заказа");
     steps.forEach((step,index) => {
-      const item = node("li", labels[step]);
+      const item = node("li", compact ? brief[index] : labels[step]);
       if (index < steps.indexOf(state)) item.className = "passed";
       if (step === state) item.setAttribute("aria-current","step");
       list.append(item);
@@ -120,7 +147,7 @@
     return [bound("0"),bound("f")];
   }
 
-  function historyPanel(root, api, owner) {
+  function historyPanel(root, api, owner, requested) {
     const admin = !owner;
     const head = node("div","","orders-head");
     const title = node("h2",admin ? "Заказы" : "Мои заказы");
@@ -182,7 +209,7 @@
       row.dataset.id = order.id;
       row.append(summary);
       if (!admin) row.append(progress(order.status));
-      row.append(lines(order.items),node("p","Статус обновлён " + date(order.updated_at)));
+      row.append(lines(order.items, {repeat: !admin}),node("p","Статус обновлён " + date(order.updated_at)));
       if (admin) {
         for (const next of transitions[order.status] || []) {
           const button = node("button",labels[next]);
@@ -243,6 +270,12 @@
           const cards = shown.map(card);
           cards.forEach(el => { el.open = opened.has(el.dataset.id); });
           list.replaceChildren(...cards);
+          const target = cards.find(el => el.dataset.id === requested);
+          if (target) {
+            requested = "";
+            target.open = true;
+            target.scrollIntoView({block:"start"});
+          }
           previous = signature;
         }
       } catch {

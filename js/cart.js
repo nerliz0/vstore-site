@@ -48,7 +48,7 @@
       note: text(item.note).slice(0, 220),
       tabOnly: tabOnly(item),
       priceLabel: text(item.priceLabel, "0 ₽").slice(0, 40),
-      priceValue: Number(item.priceValue) || parsePrice(item.priceLabel),
+      priceValue: item.priceValue == null ? parsePrice(item.priceLabel) : Number(item.priceValue),
       quantity: Math.min(MAX_QUANTITY, Math.max(1, Math.floor(Number(item.quantity)) || 1))
     };
 
@@ -141,6 +141,16 @@
     return new Intl.NumberFormat("ru-RU").format(value) + " ₽";
   }
 
+  function itemCost(item) {
+    if (!item.priceValue) return "по запросу";
+    return (/^от/i.test(item.priceLabel) ? "от " : "") + formatPrice(item.priceValue * item.quantity);
+  }
+
+  function cartCost() {
+    if (items.some(function (item) { return !item.priceValue; })) return "По запросу";
+    return (items.some(function (item) { return /^от/i.test(item.priceLabel); }) ? "от " : "") + formatPrice(getTotal());
+  }
+
   function buildCheckoutLink() {
     var lines = ["Здравствуйте!", "", "Хочу оформить заказ из корзины:", ""];
 
@@ -154,11 +164,11 @@
         lines.push("Данные: " + item.note);
       }
       lines.push("Количество: " + item.quantity);
-      lines.push("Стоимость: " + formatPrice(item.priceValue * item.quantity));
+      lines.push("Стоимость: " + itemCost(item));
       lines.push("");
     });
 
-    lines.push("Итого: " + formatPrice(getTotal()));
+    lines.push("Итого: " + cartCost());
     return managerUrl.replace(/\/?$/, "") + "?text=" + encodeURIComponent(lines.join("\n"));
   }
 
@@ -287,7 +297,7 @@
     stepper.appendChild(plus);
 
     price.className = "cart-item__price";
-    price.textContent = formatPrice(item.priceValue * item.quantity);
+    price.textContent = itemCost(item);
     controls.appendChild(stepper);
     controls.appendChild(price);
 
@@ -308,7 +318,7 @@
     ui.count.hidden = count === 0;
     ui.trigger.setAttribute("aria-label", count ? "Корзина, товаров: " + count : "Корзина пуста");
     ui.summary.textContent = count + " " + pluralizeProducts(count);
-    ui.total.textContent = formatPrice(getTotal());
+    ui.total.textContent = cartCost();
     ui.privacy.hidden = !items.some(tabOnly);
     ui.checkout.href = hasItems ? managerUrl : "catalog.html";
     ui.checkout.textContent = hasItems ? (window.VSTORE_CUSTOMER?.owner ? "Оформить заказ" : "Оформить в Telegram") : "Перейти в каталог";
@@ -398,7 +408,7 @@
         '</div>' +
         '<footer class="cart-panel__footer" data-cart-footer>' +
           '<div class="cart-panel__total"><span>Итого</span><strong data-cart-total>0 ₽</strong></div>' +
-          '<p class="cart-panel__privacy" data-cart-privacy hidden>Логин или имя пользователя попадёт в ссылку Telegram. Не отправляйте пароли и коды входа.</p>' +
+          '<p class="cart-panel__privacy" data-cart-privacy hidden>Данные получателя попадут в ссылку Telegram. Не отправляйте пароли и коды входа.</p>' +
           '<a class="btn cart-panel__checkout" href="catalog.html" data-cart-checkout>Перейти в каталог</a>' +
           '<button class="cart-panel__clear" type="button" data-cart-clear hidden>Очистить корзину</button>' +
         '</footer>' +

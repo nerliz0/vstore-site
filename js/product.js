@@ -22,7 +22,7 @@
   var selectedRegion = null;
   var selectedOptionName = "";
   var selectedOptionPrice = "";
-  var selectedOptionDetails = null;
+  var options = window.VSTORE_OPTIONS;
   var recentRepeatItem = null;
 
   if (!product) {
@@ -86,40 +86,103 @@
     return item;
   }
 
+  function packArt(pack, tier) {
+    var art = document.createElement("span");
+    art.className = "pack-art";
+    art.setAttribute("aria-hidden", "true");
+    var unit = pack && pack.unit;
+    if (!pack || /^(TR|TRY|RUB|USD|INR)$/.test(unit)) {
+      var service = document.createElement("img");
+      service.alt = "";
+      service.src = window.VSTORE_ART.thumbnail(product.image) || "favicon.svg";
+      service.onerror = function () { service.hidden = true; };
+      art.classList.add("pack-pass");
+      art.appendChild(service);
+      return art;
+    }
+
+    var ns = "http://www.w3.org/2000/svg";
+    var picture = document.createElementNS(ns, "svg");
+    picture.setAttribute("viewBox", "0 0 160 100");
+    function stamp(id, x, y, scale, angle) {
+      var use = document.createElementNS(ns, "use");
+      use.setAttribute("href", "assets/catalog/packs.svg#" + id);
+      use.setAttribute("transform", "translate(" + x + " " + y + ") rotate(" + angle + ") scale(" + scale + ")");
+      picture.appendChild(use);
+    }
+    function stack(x, y, count) {
+      for (var n = 0; n < count; n++) stamp("disc", x, y - n * 6, 0.94, 0);
+    }
+    if (unit.includes("⭐") || unit === "GENESIS CRYSTALS") {
+      var shape = unit.includes("⭐") ? "star" : "crystal";
+      if (tier > 1) stamp(shape, 119, 53, .42 + tier * .052, 24);
+      if (tier > 2) stamp(shape, 41, 58, .38 + tier * .05, -25);
+      if (tier > 4) stamp(shape, 105, 25, .48, 16);
+      stamp(shape, tier === 2 ? 68 : 80, 52, .78 + tier * .032, -9);
+    } else {
+      if (tier >= 2) stack(106, 66, tier * 2 - 2);
+      if (tier >= 3) stack(49, 65, tier + 1);
+      if (tier >= 5) stack(78, 42, tier - 1);
+      if (tier >= 4) stack(123, 75, tier - 2);
+      var x = tier === 2 ? 63 : 80;
+      var y = tier > 2 ? 57 : 51;
+      stamp("medal", x, y, 1.08, -12);
+      var letters = document.createElementNS(ns, "text");
+      letters.setAttribute("transform", "translate(" + x + " " + (y + 6) + ") rotate(-12)");
+      letters.setAttribute("text-anchor", "middle");
+      letters.textContent = unit === "ROBUX" ? "R$" : unit;
+      picture.appendChild(letters);
+      if (unit === "GC") art.classList.add("pack-silver");
+    }
+    stamp("glint", tier >= 3 ? 31 : 48, 25, .86, 8);
+    stamp("glint", tier >= 2 ? 138 : 117, 62, .6, 0);
+    art.appendChild(picture);
+    return art;
+  }
+
   function createPriceGroup(group) {
     var block = document.createElement("section");
     var title = document.createElement("h3");
     var list = document.createElement("div");
-
+    var best = options.bestValue(group.rows);
+    var preset = options.recipient(product.slug, group);
+    var packs = group.rows.map(function (row) { return options.denomination(row[0]); });
+    var amounts = Array.from(new Set(packs.filter(Boolean).map(function (pack) { return pack.amount; })))
+      .sort(function (a,b) { return a - b; });
     block.className = "product-price-group";
     list.className = "product-price-list";
     title.textContent = group.title === product.title || group.title === "Основные позиции"
       ? "Выберите вариант" : group.title;
     block.appendChild(title);
 
-    group.rows.forEach(function (row) {
+    group.rows.forEach(function (row, index) {
       var item = document.createElement("button");
       var name = document.createElement("span");
       var price = document.createElement("strong");
-      var arrow = document.createElement("i");
-
+      var check = document.createElement("i");
+      var pack = packs[index];
+      var tier = pack ? 1 + Math.round(5 * amounts.indexOf(pack.amount) / Math.max(1, amounts.length - 1)) : 1;
       item.className = "product-price-item";
       item.type = "button";
       item.setAttribute("aria-pressed", "false");
+      name.className = "pack-name";
       name.textContent = row[0];
-      price.textContent = row[1] + " ";
-      arrow.className = "product-price-arrow";
-      arrow.setAttribute("aria-hidden", "true");
-      arrow.textContent = "→";
-      price.appendChild(arrow);
-      item.appendChild(name);
-      item.appendChild(price);
+      price.textContent = row[1];
+      check.className = "pack-check";
+      check.setAttribute("aria-hidden", "true");
+      item.append(packArt(pack, tier), name, price, check);
+      if (index === best) {
+        var badge = document.createElement("small");
+        badge.className = "pack-deal";
+        badge.textContent = "Выгоднее";
+        badge.title = "Наименьшая цена за единицу в этой группе";
+        item.appendChild(badge);
+      }
       item.addEventListener("click", function () {
-        selectPrice(item, row[0], row[1], row[2]);
+        selectPrice(item, row[0], row[1], row[2], preset);
       });
       list.appendChild(item);
     });
-
     block.appendChild(list);
     return block;
   }
@@ -181,18 +244,13 @@
     setText("[data-order-region]", region.name + " (" + region.code + ")");
   }
 
-  function buildTelegramLink(optionName, optionPrice) {
+  function buildTelegramLink(item) {
     var managerUrl = config.telegram || "https://t.me/MenagerVstore";
     var text = [
-      "Здравствуйте!",
-      "",
-      config.orderPrefix || "Хочу купить:",
-      product.title,
-      selectedRegion ? "Регион: " + selectedRegion.name + " (" + selectedRegion.code + ")" : "",
-      optionName,
-      optionPrice
+      "Здравствуйте!", config.orderPrefix || "Хочу купить:", item.title,
+      item.regionName ? "Регион: " + item.regionName + " (" + item.regionCode + ")" : "",
+      item.optionName, item.note, "Количество: " + item.quantity, "Итого: " + totalLabel()
     ].filter(Boolean).join("\n");
-
     return managerUrl.replace(/\/?$/, "") + "?text=" + encodeURIComponent(text);
   }
 
@@ -251,6 +309,12 @@
       };
     }
 
+    if (options.fields[recipientType]) {
+      return {
+        summary: "Проверьте данные получателя и отправьте заказ менеджеру в Telegram.",
+        guarantee: product.guarantee
+      };
+    }
     if (optionKey || productSlug || titleKey) {
       return {
         summary: "Позиция оформляется вручную через менеджера.",
@@ -296,7 +360,6 @@
     var icon = toggle ? toggle.querySelector("i") : null;
     var normalized = normalizeOptionDetails(details, optionName);
 
-    selectedOptionDetails = normalized;
 
     if (!note || !body || !toggle || !normalized) return;
 
@@ -325,23 +388,141 @@
     if (icon) icon.textContent = "↓";
   }
 
-  function addCurrentSelectionToCart() {
-    if (!selectedOptionName || !selectedOptionPrice || !window.VSTORE_CART) return false;
-    return window.VSTORE_CART.add({
-      slug: product.slug,
-      title: product.title,
-      image: product.image,
-      regionCode: selectedRegion ? selectedRegion.code : "",
-      regionName: selectedRegion ? selectedRegion.name : "",
-      optionName: selectedOptionName,
-      priceLabel: selectedOptionPrice,
-      optionDetails: selectedOptionDetails
-    });
+  var account = orderPanel.querySelector("#order-account");
+  var server = orderPanel.querySelector("select");
+  var help = orderPanel.querySelector("[data-help-toggle]");
+  var hint = orderPanel.querySelector("#recipient-hint");
+  var errorBox = orderPanel.querySelector("[data-order-error]");
+  var mobile = window.matchMedia("(max-width: 900px)");
+  var bar = document.querySelector("[data-order-bar]");
+  var sheet = document.querySelector("[data-order-sheet]");
+  var less = orderPanel.querySelector("[data-less]");
+  var more = orderPanel.querySelector("[data-more]");
+  var quantity = 1;
+  var recipientType = "none";
+
+  // Move the same controls into a native modal so selection, focus and validation stay in sync.
+  function placePanel() {
+    if (sheet.open) sheet.close();
+    (mobile.matches ? sheet : priceLayout).appendChild(orderPanel);
+  }
+  mobile.addEventListener("change", placePanel);
+  bar.addEventListener("click", function () {
+    sheet.showModal();
+    sheet.scrollTop = 0;
+  });
+  orderPanel.querySelector("[data-sheet-close]").onclick = function () { sheet.close(); };
+  sheet.addEventListener("click", function (event) {
+    if (event.target === sheet) sheet.close();
+  });
+  help.onclick = function () {
+    hint.hidden = !hint.hidden;
+    help.setAttribute("aria-expanded", String(!hint.hidden));
+  };
+  account.oninput = function () { account.setCustomValidity(""); };
+  server.onchange = function () { server.setCustomValidity(""); };
+
+  function showRecipient(type) {
+    var field = options.fields[type];
+    errorBox.hidden = true;
+    if (type !== recipientType) {
+      account.value = "";
+      account.setCustomValidity("");
+      server.setCustomValidity("");
+      server.replaceChildren(new Option("Выберите сервер",""));
+      (field?.servers || []).forEach(function (name) { server.add(new Option(name,name)); });
+    }
+    recipientType = type;
+    orderPanel.querySelector("[data-recipient]").hidden = !field;
+    if (!field) return;
+    orderPanel.querySelector("[data-recipient-label]").textContent = field.label;
+    orderPanel.querySelector("[data-server]").hidden = !field.servers;
+    account.inputMode = field.numeric ? "numeric" : "text";
+    account.placeholder = field.placeholder;
+    hint.textContent = field.hint;
+    hint.hidden = true;
+    help.textContent = field.help;
+    help.setAttribute("aria-expanded", "false");
   }
 
-  function addRepeatItemToCart() {
-    if (!recentRepeatItem || !window.VSTORE_CART) return false;
-    return window.VSTORE_CART.add(recentRepeatItem);
+  function selection() {
+    if (!selectedOptionName || !selectedOptionPrice) return null;
+    var field = options.fields[recipientType];
+    var note = "";
+    if (field) {
+      var value = account.value.trim();
+      account.setCustomValidity(field.pattern.test(value) ? "" : field.error);
+      if (!account.reportValidity()) return null;
+      if (recipientType === "telegram" && !value.startsWith("@")) value = "@" + value;
+      note = field.label + ": " + value;
+      if (field.servers) {
+        server.setCustomValidity(server.value ? "" : "Выберите сервер персонажа.");
+        if (!server.reportValidity()) return null;
+        note += " · Сервер: " + server.value;
+      }
+    }
+    return {
+      slug: product.slug, title: product.title, image: product.image,
+      regionCode: selectedRegion ? selectedRegion.code : "",
+      regionName: selectedRegion ? selectedRegion.name : "",
+      optionName: selectedOptionName, priceLabel: selectedOptionPrice,
+      priceValue: options.price(selectedOptionPrice), quantity: quantity,
+      note: note, tabOnly: Boolean(note)
+    };
+  }
+
+  function totalLabel() {
+    var cost = options.price(selectedOptionPrice);
+    if (!cost) return selectedOptionPrice || product.priceFrom || "—";
+    var prefix = /^от/i.test(selectedOptionPrice.trim()) ? "от " : "";
+    return prefix + (cost * quantity).toLocaleString("ru-RU") + " ₽";
+  }
+
+  function setQuantity(next) {
+    quantity = Math.min(99, Math.max(1, Math.floor(next)));
+    less.disabled = quantity <= 1;
+    more.disabled = quantity >= 99;
+    setText("[data-quantity]", quantity);
+    setText("[data-order-price]", totalLabel());
+    setText("[data-order-name]", selectedOptionName || "Выберите вариант");
+    if (quantity > 1) bar.querySelector("[data-order-name]").textContent = quantity + " × " + selectedOptionName;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      orderPanel.querySelector(".order-total strong").animate?.(
+        [{ opacity: .5, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], 220);
+    }
+  }
+  less.onclick = function () { setQuantity(quantity - 1); };
+  more.onclick = function () { setQuantity(quantity + 1); };
+
+  function addCurrentSelectionToCart() {
+    var item = selection();
+    if (!item) return;
+    if (window.VSTORE_CART.add(item)) {
+      if (sheet.open) sheet.close();
+    } else {
+      errorBox.textContent = "Корзина заполнена. Освободите место или оформите заказ сразу.";
+      errorBox.hidden = false;
+    }
+  }
+
+  // Resolve repeats against today's catalog. Never restore a recipient or an old price.
+  function repeatItem(item) {
+    if (product.regions?.length) {
+      var index = product.regions.findIndex(function (region) {
+        return item.regionCode ? region.code === item.regionCode : region.name === item.regionName;
+      });
+      if (index < 0) return false;
+      regionList.children[index].click();
+    }
+    var card = Array.from(prices.querySelectorAll(".product-price-item")).find(function (entry) {
+      return entry.querySelector(".pack-name").textContent === item.optionName;
+    });
+    if (!card) return false;
+    card.click();
+    setQuantity(Number(item.quantity) || 1);
+    card.scrollIntoView({block:"center"});
+    if (mobile.matches) bar.click();
+    return true;
   }
 
   function createRepeatHint(item) {
@@ -364,7 +545,12 @@
     button.className = "product-repeat__button";
     button.type = "button";
     button.textContent = "Повторить";
-    button.addEventListener("click", addRepeatItemToCart);
+    button.addEventListener("click", function () {
+      if (!repeatItem(item)) {
+        meta.textContent = "Этот вариант больше не доступен. Выберите другой.";
+        button.disabled = true;
+      }
+    });
 
     copy.appendChild(eyebrow);
     copy.appendChild(title);
@@ -377,7 +563,7 @@
   function initRepeatHint() {
     if (!window.VSTORE_CART || typeof window.VSTORE_CART.getRecent !== "function") return;
     recentRepeatItem = window.VSTORE_CART.getRecent(product.slug);
-    if (!recentRepeatItem) return;
+    if (!recentRepeatItem || priceLayout.hidden) return;
 
     var pricesHead = document.querySelector(".product-prices__head");
     if (pricesHead) {
@@ -385,7 +571,7 @@
     }
   }
 
-  function selectPrice(card, optionName, optionPrice, optionDetails) {
+  function selectPrice(card, optionName, optionPrice, optionDetails, preset) {
     if (selectedPriceCard) {
       selectedPriceCard.classList.remove("is-selected");
       selectedPriceCard.setAttribute("aria-pressed", "false");
@@ -398,24 +584,12 @@
     card.setAttribute("aria-pressed", "true");
 
     if (orderPanel) orderPanel.classList.remove("is-empty");
-    if (priceLayout) priceLayout.classList.add("has-order");
 
     setText("[data-order-product]", product.title);
-    setText("[data-order-name]", optionName);
-    setText("[data-order-price]", optionPrice);
+    showRecipient(preset);
+    setQuantity(1);
+    bar.hidden = false;
     renderOrderNote(optionDetails, optionName);
-
-    var orderLink = document.querySelector("[data-order-link]");
-    if (orderLink) orderLink.href = buildTelegramLink(optionName, optionPrice);
-
-    if (orderPanel && window.matchMedia("(max-width: 900px)").matches) {
-      window.setTimeout(function () {
-        orderPanel.scrollIntoView({
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-          block: "start"
-        });
-      }, 80);
-    }
   }
 
   function clearSelection() {
@@ -426,10 +600,11 @@
     }
     selectedOptionName = "";
     selectedOptionPrice = "";
-    selectedOptionDetails = null;
+    showRecipient("none");
+    bar.hidden = true;
+    if (sheet.open) sheet.close();
 
     if (orderPanel) orderPanel.classList.add("is-empty");
-    if (priceLayout) priceLayout.classList.remove("has-order");
 
     setText("[data-order-product]", product.title);
     setText("[data-order-name]", "Выберите вариант");
@@ -444,11 +619,6 @@
       body.replaceChildren();
     }
     if (toggle) toggle.setAttribute("aria-expanded", "false");
-
-    var orderLink = document.querySelector("[data-order-link]");
-    if (orderLink) {
-      orderLink.href = buildTelegramLink("Позиция из каталога", product.priceFrom || "по запросу");
-    }
   }
 
   function updateMetadata() {
@@ -498,6 +668,12 @@
     setText("[data-product-category]", product.category);
     if (panel) panel.style.setProperty("--tint", window.VSTORE_ART.tint(service));
     if (image) window.VSTORE_ART.setIcon(image, service);
+    var mural = document.querySelector("[data-product-mural]");
+    var cover = window.VSTORE_ART.thumbnail(service.image);
+    mural.hidden = !cover;
+    mural.onerror = function () { mural.hidden = true; };
+    if (cover) mural.src = cover;
+    prices.style.setProperty("--pack-color", window.VSTORE_ART.tint(service));
     if (actions && window.VSTORE_FAVORITES) {
       actions.replaceChildren(window.VSTORE_FAVORITES.createToggle(service, { inline: true, label: true }));
       window.VSTORE_FAVORITES.refresh();
@@ -553,11 +729,7 @@
     if (!prices.childElementCount) priceLayout.hidden = true;
   }
 
-  var order = document.querySelector("[data-product-order]");
-  if (order) {
-    order.href = buildTelegramLink("Позиция из каталога", product.priceFrom || "по запросу");
-  }
-
+  placePanel();
   var clear = document.querySelector("[data-order-clear]");
   if (clear) clear.addEventListener("click", clearSelection);
 
@@ -575,25 +747,33 @@
     });
   }
 
-  var addCart = document.querySelector("[data-add-cart]");
-  if (addCart) {
-    addCart.addEventListener("click", function () {
-      addCurrentSelectionToCart();
-    });
-  }
+  document.querySelector("[data-add-cart]").addEventListener("click", addCurrentSelectionToCart);
 
   var direct = document.querySelector("[data-order-link]");
-  if (direct && window.VSTORE_CUSTOMER?.owner) {
-    direct.textContent = "Оформить заказ";
-    direct.addEventListener("click", function (event) {
-      window.VSTORE_ORDERS.checkout(event, [{
-        title: product.title, regionName: selectedRegion?.name,
-        optionName: selectedOptionName || "Позиция из каталога",
-        priceValue: Number(String(selectedOptionPrice || "").replace(/[^0-9]/g, "")) || 0
-      }], direct.href);
-    });
-  }
+  if (window.VSTORE_CUSTOMER?.owner) direct.textContent = "Оформить заказ";
+  direct.addEventListener("click", function (event) {
+    var item = selection();
+    if (!item) {
+      event.preventDefault();
+      return;
+    }
+    var link = buildTelegramLink(item);
+    if (window.VSTORE_ORDERS.checkout(event, [item], link)) {
+      if (sheet.open) sheet.close();
+      return;
+    }
+    direct.href = link;
+    window.setTimeout(function () { direct.href = config.telegram; }, 0);
+  });
   initRepeatHint();
+  if (params.get("repeat") && product.slug === requestedSlug && product.slug !== "steam" && !priceLayout.hidden) {
+    var found = repeatItem({optionName: params.get("repeat"), regionName: params.get("region"), quantity: params.get("qty")});
+    if (!found) {
+      pricesEmpty.hidden = false;
+      pricesEmpty.querySelector("strong").textContent = "Предыдущий вариант недоступен";
+      pricesEmpty.querySelector("p").textContent = "Выберите другой вариант из актуального списка.";
+    }
+  }
   updateMetadata();
   }
 

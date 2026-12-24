@@ -783,10 +783,20 @@
       appendPriceRow(rows, ["", ""]);
     });
 
+    var recipientLabel = createElement("label");
+    recipientLabel.appendChild(createElement("span", null, "Данные получателя при заказе"));
+    var preset = document.createElement("select");
+    preset.dataset.recipient = "";
+    Object.entries(window.VSTORE_OPTIONS.presets).forEach(function (entry) {
+      preset.add(new Option(entry[1], entry[0]));
+    });
+    preset.value = group && group.recipient || "auto";
+    recipientLabel.appendChild(preset);
     head.appendChild(titleLabel);
     head.appendChild(addRow);
     head.appendChild(createRemoveButton("Удалить группу"));
     card.appendChild(head);
+    card.appendChild(recipientLabel);
     card.appendChild(rows);
     asArray(group && group.rows).forEach(function (row) { appendPriceRow(rows, row); });
     if (!asArray(group && group.rows).length) appendPriceRow(rows, ["", ""]);
@@ -875,7 +885,8 @@
             return priceRow;
           })
           .filter(function (row) { return row[0] || row[1]; });
-        return { title: title, rows: rows };
+        var recipient = group.querySelector("[data-recipient]").value;
+        return recipient && recipient !== "auto" ? { title: title, recipient: recipient, rows: rows } : { title: title, rows: rows };
       })
       .filter(function (group) { return group.rows.length; });
   }
