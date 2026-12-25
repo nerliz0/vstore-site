@@ -1156,3 +1156,6 @@
   .product-page .steam-key-card__body { padding: 10px; }
   .product-page .steam-keys__search input::placeholder { font-size: 13px; }
 }
+
+.pack-photo { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.pack-photo img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; }

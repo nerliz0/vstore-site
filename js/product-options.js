@@ -62,5 +62,15 @@
     const best = Math.min(...rates);
     return rates.indexOf(best) === rates.lastIndexOf(best) ? rates.indexOf(best) : -1;
   }
-  window.VSTORE_OPTIONS = { presets, fields, recipient, price, denomination, bestValue };
+  function photoUrl(value) {
+    if (typeof value !== "string") return "";
+    const path = value.trim();
+    if (/^assets\//.test(path) && !/[\\?#]|\.\.|%2e/i.test(path)) return path;
+    if (!/^https:\/\//i.test(path)) return "";
+    try {
+      const url = new URL(path);
+      return url.username || url.password ? "" : url.href;
+    } catch { return ""; }
+  }
+  window.VSTORE_OPTIONS = { photoUrl, presets, fields, recipient, price, denomination, bestValue };
 })();

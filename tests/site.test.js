@@ -382,7 +382,7 @@ test("customer cache keys isolate guest and signed in users", () => {
 });
 
 function productOptions() {
-  const context = { window: {} };
+  const context = { window: {}, URL };
   vm.runInNewContext(read("js/product-options.js"), context);
   return context.window.VSTORE_OPTIONS;
 }
@@ -426,4 +426,15 @@ test("different game IDs stay separate and never enter the shared cart or recent
   assert.equal(cartContext(storage,session).getCount(),4);
   assert.equal(cartContext(storage,new Map()).getCount(),0);
   assert.ok(!JSON.stringify([...storage]).includes("512345678"));
+});
+
+test("variant photos allow local assets and HTTPS while legacy rows keep automatic art", () => {
+  const { photoUrl, bestValue } = productOptions();
+  const url = "https://example.org/800.webp";
+  assert.equal(photoUrl(" " + url), url);
+  assert.equal(photoUrl("assets/catalog/fort.jpeg"), "assets/catalog/fort.jpeg");
+  for (const value of [undefined, null, {}, "assets/../file", "javascript:x", "data:image/png;base64,abc", "https://user:pass@example.org/"]) {
+    assert.equal(photoUrl(value), "");
+  }
+  assert.equal(bestValue([["60 UC", "90 ₽", null, url], ["600 UC", "820 ₽"]]), 1);
 });

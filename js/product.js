@@ -86,10 +86,21 @@
     return item;
   }
 
-  function packArt(pack, tier) {
+  function packArt(pack, tier, photo) {
     var art = document.createElement("span");
     art.className = "pack-art";
     art.setAttribute("aria-hidden", "true");
+    var url = options.photoUrl(photo);
+    if (url) {
+      var image = document.createElement("img");
+      image.alt = "";
+      image.loading = "lazy";
+      image.onerror = function () { art.replaceWith(packArt(pack, tier)); };
+      image.src = url;
+      art.classList.add("pack-photo");
+      art.appendChild(image);
+      return art;
+    }
     var unit = pack && pack.unit;
     if (!pack || /^(TR|TRY|RUB|USD|INR)$/.test(unit)) {
       var service = document.createElement("img");
@@ -170,7 +181,7 @@
       price.textContent = row[1];
       check.className = "pack-check";
       check.setAttribute("aria-hidden", "true");
-      item.append(packArt(pack, tier), name, price, check);
+      item.append(packArt(pack, tier, row[3]), name, price, check);
       if (index === best) {
         var badge = document.createElement("small");
         badge.className = "pack-deal";

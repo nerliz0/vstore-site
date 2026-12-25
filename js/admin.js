@@ -738,6 +738,107 @@
     detailsList.appendChild(item);
   }
 
+  async function resizePhoto(file) {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024) {
+      throw new Error("Выберите PNG, JPG или WebP до 10 МБ.");
+    }
+    var bitmap = await createImageBitmap(file);
+    var canvas = document.createElement("canvas");
+    try {
+      var scale = Math.min(1, 640 / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    } finally {
+      bitmap.close();
+    }
+    var blob = await new Promise(function (done) { canvas.toBlob(done, "image/webp", .9); });
+    if (!blob || blob.size > 2097152) throw new Error("Не удалось сжать фото.");
+    return blob;
+  }
+
+  function appendPhoto(item, initial) {
+    var box = createElement("div", "price-photo");
+    var preview = createElement("img");
+    preview.alt = "Фото варианта";
+    var label = createInput("Фото варианта", initial, "https://… или assets/…", "priceImage");
+    var input = label.querySelector("input");
+    var file = createElement("input");
+    file.type = "file";
+    file.accept = "image/png,image/jpeg,image/webp";
+    file.hidden = true;
+    var upload = createElement("button", null, "Загрузить фото");
+    var reset = createElement("button", null, "Убрать");
+    var hint = createElement("small");
+    hint.setAttribute("role", "status");
+    upload.type = reset.type = "button";
+    box.append(preview, label, file, upload, reset, hint);
+    item.appendChild(box);
+
+    function show(url) {
+      preview.hidden = !url;
+      reset.hidden = !url && !input.value;
+      hint.textContent = "";
+      if (url) preview.src = url;
+      else preview.removeAttribute("src");
+    }
+    function onBrokenLink() {
+      preview.hidden = true;
+      hint.textContent = "Фото не открывается. Проверьте ссылку.";
+    }
+    preview.onerror = onBrokenLink;
+    function update() {
+      var url = window.VSTORE_OPTIONS.photoUrl(input.value);
+      input.setCustomValidity(input.value.trim() && !url ? "Укажите HTTPS-ссылку или путь assets/…" : "");
+      show(url);
+    }
+    input.oninput = function () {
+      file.value = "";
+      update();
+    };
+    update();
+    upload.onclick = function () { file.click(); };
+    reset.onclick = function () {
+      file.value = input.value = "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    file.onchange = function () {
+      var selected = file.files[0];
+      if (!selected) return;
+      var url = URL.createObjectURL(selected);
+      preview.onload = preview.onerror = function (event) {
+        URL.revokeObjectURL(url);
+        if (event.type === "error") hint.textContent = "Не удалось открыть фото. Выберите другой файл.";
+        preview.hidden = event.type === "error";
+        preview.onload = null;
+        preview.onerror = onBrokenLink;
+      };
+      input.value = "";
+      input.setCustomValidity("");
+      show(url);
+      hint.textContent = "Файл загрузится при сохранении товара.";
+    };
+    item.uploadPhoto = async function () {
+      if (!file.files.length) return;
+      var blob;
+      try {
+        blob = await resizePhoto(file.files[0]);
+      } catch (error) {
+        showPage(form, "prices");
+        hint.textContent = error instanceof DOMException ? "Не удалось открыть фото. Выберите другой файл." : error.message;
+        box.scrollIntoView({ block: "center" });
+        throw new Error(hint.textContent);
+      }
+      var bucket = client.storage.from("variant-photos");
+      var path = crypto.randomUUID() + (blob.type === "image/webp" ? ".webp" : ".png");
+      var result = await bucket.upload(path, blob, { contentType: blob.type });
+      if (result.error) throw new Error("Фото не загружено. Проверьте хранилище variant-photos и права доступа.");
+      input.value = bucket.getPublicUrl(path).data.publicUrl;
+      file.value = "";
+      update();
+    };
+  }
+
   function appendPriceRow(container, row) {
     var details = row && row[2];
     var detailsValue = "";
@@ -764,6 +865,7 @@
     item.appendChild(createInput("Цена", row && row[1], "990 ₽", "priceValue"));
     item.appendChild(createTextarea("Мини-описание", detailsValue, "Что получит покупатель", "priceDetails"));
     item.appendChild(createRemoveButton("×"));
+    appendPhoto(item, row && row[3]);
     container.appendChild(item);
   }
 
@@ -881,6 +983,11 @@
               priceRow.push(row.originalDetails);
             } else if (details) {
               priceRow.push({ summary: details });
+            }
+            var photo = window.VSTORE_OPTIONS.photoUrl(row.querySelector("[data-price-image]").value);
+            if (photo) {
+              if (priceRow.length === 2) priceRow.push(null);
+              priceRow.push(photo);
             }
             return priceRow;
           })
@@ -1180,10 +1287,18 @@
     setStatus(saveStatus, "Сохраняю...");
 
     try {
-      var product = readForm();
-      if (!product.slug || !product.title) throw new Error("Укажите название и адрес товара.");
+      if (!form.elements.slug.value.trim() || !form.elements.title.value.trim()) throw new Error("Укажите название и адрес товара.");
 
-      var row = productToRow(product);
+      var variants = form.querySelectorAll("[data-price-row]");
+      for (var variant of variants) {
+        if ((variant.querySelector("[data-price-image]").value.trim() || variant.querySelector("input[type=file]").files.length) &&
+            !variant.querySelector("[data-price-name]").value.trim()) {
+          showPage(form, "prices");
+          throw new Error("Укажите название позиции с фото.");
+        }
+      }
+      for (var entry of variants) await entry.uploadPhoto();
+      var row = productToRow(readForm());
       var request = currentProduct && currentProduct.id
         ? client.from("products").update(row).eq("id", currentProduct.id).select("*").single()
         : client.from("products").insert(row).select("*").single();
