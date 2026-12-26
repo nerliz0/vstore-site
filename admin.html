@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/admin.css?v=20261227-01" />
-  <link rel="stylesheet" href="css/orders.css?v=20261227-01" />
+  <link rel="stylesheet" href="css/admin.css?v=20261227-02" />
+  <link rel="stylesheet" href="css/orders.css?v=20261227-02" />
 </head>
 
 <body>
@@ -86,6 +86,7 @@
             <button type="button" class="admin-back" data-back>← К списку товаров</button>
             <div class="admin-editor__top">
               <h1 tabindex="-1" data-editor-title>Загрузка…</h1>
+              <button type="button" class="copy-action" data-copy-record hidden>Дублировать товар</button>
               <label class="admin-toggle">
                 <input type="checkbox" name="active" checked />
                 <span>На витрине</span>
@@ -284,6 +285,7 @@
             <button type="button" class="admin-back" data-back>← К списку ключей</button>
             <div class="admin-editor__top">
               <h1 tabindex="-1" data-steam-editor-title>Загрузка…</h1>
+              <button type="button" class="copy-action" data-copy-record hidden>Дублировать лот</button>
               <label class="admin-toggle">
                 <input type="checkbox" name="keyActive" checked />
                 <span>На витрине</span>
@@ -369,11 +371,11 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-  <script src="js/supabase-config.js?v=20261227-01"></script>
-  <script src="js/products-data.js?v=20261227-01"></script>
-  <script src="js/orders.js?v=20261227-01"></script>
-  <script src="js/product-options.js?v=20261227-01"></script>
-  <script src="js/admin.js?v=20261227-01"></script>
+  <script src="js/supabase-config.js?v=20261227-02"></script>
+  <script src="js/products-data.js?v=20261227-02"></script>
+  <script src="js/orders.js?v=20261227-02"></script>
+  <script src="js/product-options.js?v=20261227-02"></script>
+  <script src="js/admin.js?v=20261227-02"></script>
 </body>
 
 </html>

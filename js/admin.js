@@ -597,6 +597,7 @@
     editor.querySelector("[type=submit]").disabled = false;
     editor.querySelector(".admin-delete").disabled = false;
     editor.querySelector(".admin-delete").hidden = !record.id;
+    editor.querySelector("[data-copy-record]").hidden = !record.id;
     setStatus(editor.querySelector('[role="status"]'), "");
     if (!keepPage) showPage(editor, "main");
   }
@@ -607,8 +608,51 @@
     editor.querySelector("h1").focus({ preventScroll: true });
   }
 
+  function copyRecord(editor, status) {
+    var keys = editor === steamForm;
+    var source = keys ? currentSteamKey : currentProduct;
+    if (!source || !source.id) return;
+    if (editor.classList.contains("is-dirty") &&
+        !window.confirm("Перенести текущие правки в копию? Оригинал останется в последней сохранённой версии.")) return;
+
+    // Keep the live fields, including file selections, but detach the original ID/version.
+    var title = keys ? editor.elements.keyTitle : editor.elements.title;
+    var base = title.value.trim() + " (копия)";
+    var name = base;
+    var suffix = 2;
+    var records = keys ? steamKeys : products;
+    while (records.some(function (item) { return item.title === name; })) {
+      name = base + " " + suffix++;
+    }
+    if (keys) {
+      currentSteamKey = createEmptySteamKey(source.platform);
+      editor.elements.keyActive.checked = false;
+      renderSteamList();
+    } else {
+      currentProduct = createEmptyProduct();
+      editor.elements.active.checked = false;
+      slugTouched = false;
+      renderList();
+    }
+    resetEditor(editor, {});
+    title.value = name;
+    title.dispatchEvent(new Event("input", { bubbles: true }));
+    if (!keys) {
+      var slug = editor.elements.slug;
+      var prefix = slug.value || "copy";
+      var index = 2;
+      while (products.some(function (item) { return item.slug === slug.value; })) {
+        slug.value = prefix + "-" + index++;
+      }
+    }
+    openEditor(editor);
+    title.select();
+    setStatus(status, "Копия не сохранена. Включите «На витрине» для публикации.");
+  }
+
   function setupEditor(editor, status) {
     var panel = editor.closest(".admin-layout");
+    editor.querySelector("[data-copy-record]").onclick = function () { copyRecord(editor, status); };
     editor.querySelector("[data-reload-record]").onclick = function () {
       if (!canReplace(editor)) return;
       runAction(editor, function () { return syncEditor(editor, true); });
@@ -767,6 +811,8 @@
     return blob;
   }
 
+  var uploadedPhotos = new WeakMap();
+
   function appendPhoto(item, initial) {
     var box = createElement("div", "price-photo");
     var preview = createElement("img");
@@ -828,8 +874,29 @@
       show(url);
       hint.textContent = "Файл загрузится при сохранении товара.";
     };
+    item.copyPhoto = function (source) {
+      var original = source.querySelector("input[type=file]");
+      if (original.files.length) {
+        // Give the copy its own FileList so clearing either input leaves the other intact.
+        var transfer = new DataTransfer();
+        transfer.items.add(original.files[0]);
+        file.files = transfer.files;
+        file.dispatchEvent(new Event("change", { bubbles: true }));
+        file.dispatchEvent(new Event("input", { bubbles: true }));
+      } else {
+        input.value = source.querySelector("[data-price-image]").value;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    };
     item.uploadPhoto = async function () {
-      if (!file.files.length) return;
+      var selected = file.files[0];
+      if (!selected) return;
+      if (uploadedPhotos.has(selected)) {
+        input.value = uploadedPhotos.get(selected);
+        file.value = "";
+        update();
+        return;
+      }
       var blob;
       try {
         blob = await resizePhoto(file.files[0]);
@@ -844,9 +911,31 @@
       var result = await bucket.upload(path, blob, { contentType: blob.type });
       if (result.error) throw new Error("Фото не загружено. Проверьте хранилище variant-photos и права доступа.");
       input.value = bucket.getPublicUrl(path).data.publicUrl;
+      uploadedPhotos.set(selected, input.value);
       file.value = "";
       update();
     };
+  }
+
+  function copyButton(text, action) {
+    var button = createElement("button", "copy-action", text);
+    button.type = "button";
+    button.onclick = action;
+    return button;
+  }
+
+  function duplicateRow(item, copy) {
+    item.after(copy);
+    var fields = "input:not([type=file]):not([data-price-image]), textarea";
+    var originals = item.querySelectorAll(fields);
+    copy.querySelectorAll(fields).forEach(function (field, i) {
+      field.value = originals[i].value;
+    });
+    if (copy.copyPhoto) copy.copyPhoto(item);
+    var name = copy.querySelector(fields);
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+    name.select();
+    copy.scrollIntoView({ block: "center" });
   }
 
   function appendPriceRow(container, row) {
@@ -876,7 +965,25 @@
     item.appendChild(createTextarea("Мини-описание", detailsValue, "Что получит покупатель", "priceDetails"));
     item.appendChild(createRemoveButton("×"));
     appendPhoto(item, row && row[3]);
+    var actions = createElement("div", "row-copies");
+    actions.appendChild(copyButton("Дублировать позицию", function () {
+      duplicateRow(item, appendPriceRow(container, ["", "", item.originalDetails]));
+    }));
+    var repeat = copyButton("Фото из строки выше", function () {
+      var previous = item.previousElementSibling;
+      if (!previous) return;
+      if (!previous.querySelector("input[type=file]").files.length &&
+          !previous.querySelector("[data-price-image]").value.trim()) {
+        setStatus(saveStatus, "В строке выше нет фото.");
+        return;
+      }
+      item.copyPhoto(previous);
+    });
+    repeat.dataset.repeatPhoto = "";
+    actions.appendChild(repeat);
+    item.appendChild(actions);
     container.appendChild(item);
+    return item;
   }
 
   function appendPriceGroup(group, parent) {
@@ -958,7 +1065,11 @@
     item.querySelector("[data-steam-edition-price-value]").type = "number";
     item.appendChild(createTextarea("Пометка", edition && edition.note, "Например, включает все дополнения", "steamEditionNote"));
     item.appendChild(createRemoveButton("×"));
+    item.appendChild(copyButton("Дублировать издание", function () {
+      duplicateRow(item, appendSteamEdition({}));
+    }));
     steamEditionsList.appendChild(item);
+    return item;
   }
 
   function readBenefits() {

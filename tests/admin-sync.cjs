@@ -78,6 +78,11 @@ const db = {
           } else json = db[name].splice(0, 1);
         }
         if (db[name] && req.method() === "POST") {
+          if (!Array.isArray(req.postDataJSON())) {
+            const copy = { ...req.postDataJSON(), id: crypto.randomUUID(), updated_at: version() };
+            db[name].push(copy);
+            return r.fulfill({ json: [copy] });
+          }
           assert.match(req.headers().prefer, /resolution=ignore-duplicates/);
           imports++;
           json = [];
@@ -143,8 +148,43 @@ const db = {
     await a.click("[data-steam-form] [type=submit]");
     await a.waitForSelector("[data-conflict]:visible");
     assert.equal(db.steam_keys[0].title, "Halo");
+    const d = await start();
+    await d.click("[data-copy-record]:visible");
+    assert.equal(await d.isChecked("[name=active]"), false);
+    assert.notEqual(await d.inputValue("[name=slug]"), "fortnite");
+    await d.fill(title, "Fortnite Plus");
+    await d.click("[data-page=prices]:visible");
+    await d.click(".row-copies .copy-action:first-child");
+    const rows = d.locator("[data-price-row]");
+    assert.equal(await rows.count(), 2);
+    const second = rows.nth(1);
+    await second.locator("[data-price-name]").fill("2400");
+    await second.locator("[data-price-value]").fill("550 ₽");
+    await second.locator("[data-price-image]").fill("");
+    await second.locator("[data-repeat-photo]").click();
+    assert.equal(await second.locator("[data-price-image]").inputValue(), "assets/avatars/nova.svg");
+    for (const width of [320, 390, 768, 1366]) {
+      await d.setViewportSize({ width, height: 800 });
+      assert(await d.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    await d.click(save);
+    await d.waitForSelector('[data-save-status]:text-is("Сохранено")');
+    assert.equal(db.products.length, 2);
+    assert.equal(db.products[0].prices[0].rows.length, 1);
+    assert.equal(db.products[1].active, false);
+    assert.deepEqual(db.products[1].prices[0].rows[1], ["2400", "550 ₽", null, "assets/avatars/nova.svg"]);
+    await rows.first().locator("input[type=file]").setInputFiles("assets/catalog/fort.jpeg");
+    await rows.first().locator(".row-copies .copy-action").first().click();
+    await rows.first().getByText("Убрать").click();
+    assert.equal(await second.locator("input[type=file]").evaluate(el => el.files.length), 1);
+    await d.click("[data-admin-tab=steam]");
+    await d.click("[data-copy-record]:visible");
+    await d.click("[data-page=editions]");
+    await d.click("[data-steam-edition] .copy-action");
+    assert.equal(await d.locator("[data-steam-edition]").count(), 2);
+    assert.equal(await d.isChecked("[name=keyActive]"), false);
     console.log(
-      "PASS 2 sessions: stale writes, stale delete, drafts, reload, automatic refresh, import, Steam, variant photo",
+      "PASS 2 sessions: stale writes, stale delete, drafts, reload, automatic refresh, import, Steam, variant photo, duplicate drafts and rows",
     );
   } finally {
     await b.close();

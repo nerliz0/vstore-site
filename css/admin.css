@@ -370,3 +370,24 @@ label :is(input, select, textarea):focus { outline: none; border-color: #ad86fd;
   border-radius: 12px;
 }
 .admin-actions button:disabled { opacity: .45; cursor: not-allowed; }
+
+.admin-editor__top, .row-copies { flex-wrap: wrap; }
+.admin-editor__top .copy-action { margin-left: auto; }
+.copy-action {
+  border: 1px solid #554675;
+  background: #302840;
+  color: #decaff;
+  border-radius: 11px;
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.copy-action:hover { background: #463761; }
+.row-copies { display: flex; gap: 8px; grid-column: 1 / -1; }
+[data-price-row]:first-child [data-repeat-photo] { display: none; }
+.admin-price-row.admin-steam-edition-row > .copy-action { grid-area: auto / 1 / auto / -1; justify-self: start; }
+@media (max-width: 560px) {
+  .admin-editor__top h1 { width: 100%; }
+  .admin-editor__top .copy-action { margin-left: 0; }
+}
