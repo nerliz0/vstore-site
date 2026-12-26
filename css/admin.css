@@ -354,3 +354,19 @@ label :is(input, select, textarea):focus { outline: none; border-color: #ad86fd;
 @media (max-width: 640px) {
   .price-photo label { flex-basis: calc(100% - 76px); }
 }
+
+.admin-actions:has([data-conflict]:not([hidden])) { flex-wrap: wrap; }
+[data-conflict] {
+  flex: 1 0 100%;
+  color: #ffda99;
+  font-size: 14px;
+  line-height: 1.5;
+}
+[data-reload-record] {
+  border: none;
+  padding: 10px 12px;
+  background: #403553;
+  color: #eee3ff;
+  border-radius: 12px;
+}
+.admin-actions button:disabled { opacity: .45; cursor: not-allowed; }

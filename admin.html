@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/admin.css?v=20261226-01" />
-  <link rel="stylesheet" href="css/orders.css?v=20261226-01" />
+  <link rel="stylesheet" href="css/admin.css?v=20261227-01" />
+  <link rel="stylesheet" href="css/orders.css?v=20261227-01" />
 </head>
 
 <body>
@@ -77,7 +77,7 @@
           <div class="admin-products" data-products-list></div>
           <details class="admin-import">
             <summary>Импорт из файлов сайта</summary>
-            <p>Совпадающие записи в базе будут заменены.</p>
+            <p>Добавятся только отсутствующие записи. Сохранённые цены и фото останутся на месте.</p>
             <button type="button" data-import-products>Импортировать товары</button>
           </details>
         </aside>
@@ -227,6 +227,10 @@
               </div>
             </div>
             <div class="admin-actions">
+              <div data-conflict hidden role="alert">
+                Запись изменили или удалили. Скопируйте нужные правки перед обновлением.
+                <button type="button" data-reload-record>Загрузить из базы</button>
+              </div>
               <button class="admin-delete" type="button" data-delete-product>Удалить</button>
               <span data-save-status role="status"></span>
               <button class="admin-button" type="submit">Сохранить</button>
@@ -271,7 +275,7 @@
           <div class="admin-products" data-steam-list></div>
           <details class="admin-import">
             <summary>Импорт из файлов сайта</summary>
-            <p>Совпадающие записи в базе будут заменены.</p>
+            <p>Добавятся только отсутствующие записи. Сохранённые цены и фото останутся на месте.</p>
             <button type="button" data-import-steam-keys>Импортировать ключи</button>
           </details>
         </aside>
@@ -350,6 +354,10 @@
               </div>
             </div>
             <div class="admin-actions">
+              <div data-conflict hidden role="alert">
+                Запись изменили или удалили. Скопируйте нужные правки перед обновлением.
+                <button type="button" data-reload-record>Загрузить из базы</button>
+              </div>
               <button class="admin-delete" type="button" data-delete-steam-key>Удалить</button>
               <span data-steam-status role="status"></span>
               <button class="admin-button" type="submit">Сохранить</button>
@@ -361,11 +369,11 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-  <script src="js/supabase-config.js?v=20261226-01"></script>
-  <script src="js/products-data.js?v=20261226-01"></script>
-  <script src="js/orders.js?v=20261226-01"></script>
-  <script src="js/product-options.js?v=20261226-01"></script>
-  <script src="js/admin.js?v=20261226-01"></script>
+  <script src="js/supabase-config.js?v=20261227-01"></script>
+  <script src="js/products-data.js?v=20261227-01"></script>
+  <script src="js/orders.js?v=20261227-01"></script>
+  <script src="js/product-options.js?v=20261227-01"></script>
+  <script src="js/admin.js?v=20261227-01"></script>
 </body>
 
 </html>

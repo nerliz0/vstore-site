@@ -428,6 +428,7 @@
   function rowToProduct(row) {
     return {
       id: row.id,
+      updatedAt: row.updated_at,
       slug: row.slug,
       title: row.title,
       category: row.category || "",
@@ -489,6 +490,7 @@
   function rowToSteamKey(row) {
     return {
       id: row.id,
+      updatedAt: row.updated_at,
       platform: row.platform || "steam",
       title: row.title || "",
       region: row.region || "Global",
@@ -591,6 +593,9 @@
 
   function resetEditor(editor, record, keepPage) {
     editor.classList.remove("is-dirty");
+    editor.querySelector("[data-conflict]").hidden = true;
+    editor.querySelector("[type=submit]").disabled = false;
+    editor.querySelector(".admin-delete").disabled = false;
     editor.querySelector(".admin-delete").hidden = !record.id;
     setStatus(editor.querySelector('[role="status"]'), "");
     if (!keepPage) showPage(editor, "main");
@@ -604,6 +609,10 @@
 
   function setupEditor(editor, status) {
     var panel = editor.closest(".admin-layout");
+    editor.querySelector("[data-reload-record]").onclick = function () {
+      if (!canReplace(editor)) return;
+      runAction(editor, function () { return syncEditor(editor, true); });
+    };
     function markDirty() {
       editor.classList.add("is-dirty");
       setStatus(status, "Не сохранено");
@@ -632,8 +641,8 @@
     editor.querySelector("[data-back]").addEventListener("click", function () {
       if (!canReplace(editor)) return;
       if (editor.classList.contains("is-dirty")) {
-        if (editor === form) fillForm(currentProduct);
-        else fillSteamForm(currentSteamKey);
+        if (editor === form) fillForm(products.find(function (p) { return p.id === currentProduct.id; }) || createEmptyProduct());
+        else fillSteamForm(steamKeys.find(function (k) { return k.id === currentSteamKey.id; }) || createEmptySteamKey());
       }
       setStatus(status, "");
       panel.classList.remove("is-editing");
@@ -646,6 +655,7 @@
   async function runAction(editor, action) {
     var panel = editor.closest(".admin-layout");
     if (panel.inert) return;
+    editor.writeEpoch = (editor.writeEpoch || 0) + 1;
     panel.inert = true;
     try {
       await action();
@@ -1258,6 +1268,89 @@
     }
   }
 
+  // Only accept a write if the version we opened is still current in Postgres.
+  function versioned(query, record) {
+    if (!record.updatedAt) throw new Error("Нет версии записи. Обновите список перед изменением.");
+    return query.eq("id", record.id).eq("updated_at", record.updatedAt);
+  }
+
+  function conflict(editor) {
+    editor.querySelector("[data-conflict]").hidden = false;
+    editor.querySelector("[type=submit]").disabled = true;
+    editor.querySelector(".admin-delete").disabled = true;
+  }
+
+  async function writeRecord(table, record, row, editor) {
+    var source = client.from(table);
+    var query = record && record.id
+      ? versioned(row ? source.update(row) : source.delete(), record)
+      : source.insert(row);
+    var result = await query.select(row ? "*" : "id").maybeSingle();
+    if (!result.error && !result.data) {
+      conflict(editor);
+      throw new Error("Запись изменилась или удалена. Ваши правки не отправлены.");
+    }
+    return result;
+  }
+
+  var syncing = new Set();
+  async function syncEditor(editor, force) {
+    var keys = editor === steamForm;
+    var table = keys ? "steam_keys" : "products";
+    var panel = keys ? steamPanel : productsPanel;
+    var status = keys ? steamStatus : saveStatus;
+    var snapshot = keys ? steamKeys : products;
+    var active = keys ? currentSteamKey : currentProduct;
+    if (!force && (!active || panel.hidden || panel.inert || syncing.has(editor))) return;
+    var epoch = editor.writeEpoch;
+    function expired() { return !force && (panel.inert || editor.writeEpoch !== epoch); }
+    if (!force) syncing.add(editor);
+    try {
+      if (!force) {
+        var versions = await client.from(table).select("id,updated_at");
+        if (expired()) return;
+        if (versions.error) throw versions.error;
+        var known = new Map(snapshot.map(function (item) { return [item.id, item.updatedAt]; }));
+        if (known.size === versions.data.length && versions.data.every(function (row) {
+          return known.get(row.id) === row.updated_at;
+        })) return;
+      }
+      var result = await client.from(table).select("*");
+      if (expired()) return;
+      if (result.error) throw result.error;
+      var records = result.data.map(keys ? rowToSteamKey : rowToProduct).sort(sortRecords);
+      if (keys) steamKeys = records;
+      else products = records;
+      (keys ? renderSteamList : renderList)();
+      // The selection or draft may have changed during the network request.
+      active = keys ? currentSteamKey : currentProduct;
+      if (!active || !active.id) return;
+      var latest = records.find(function (item) { return item.id === active.id; });
+      if (!force && latest && latest.updatedAt === active.updatedAt) return;
+      if (!force && editor.classList.contains("is-dirty")) {
+        conflict(editor);
+        return;
+      }
+      if (!latest) {
+        latest = records.find(function (item) {
+          return !keys || activeSteamPlatform === "all" || item.platform === activeSteamPlatform;
+        }) || (keys ? createEmptySteamKey(getNewSteamKeyPlatform()) : createEmptyProduct());
+      }
+      (keys ? fillSteamForm : fillForm)(latest, latest.id === active.id);
+      setStatus(status, latest.id === active.id ? "Обновлено из базы" : "Предыдущая запись удалена");
+    } catch (error) {
+      if (!expired()) setStatus(status, "Не удалось обновить данные. Проверьте соединение.");
+    } finally {
+      if (!force) syncing.delete(editor);
+    }
+  }
+
+  function syncVisible() {
+    if (document.hidden || adminView.hidden) return;
+    if (!productsPanel.hidden) syncEditor(form);
+    if (!steamPanel.hidden) syncEditor(steamForm);
+  }
+
   async function loadProducts() {
     setStatus(saveStatus, "Загружаю товары...");
     var result = await client
@@ -1299,10 +1392,7 @@
       }
       for (var entry of variants) await entry.uploadPhoto();
       var row = productToRow(readForm());
-      var request = currentProduct && currentProduct.id
-        ? client.from("products").update(row).eq("id", currentProduct.id).select("*").single()
-        : client.from("products").insert(row).select("*").single();
-      var result = await request;
+      var result = await writeRecord("products", currentProduct, row, form);
 
       if (result.error) throw result.error;
       var saved = rowToProduct(result.data);
@@ -1319,7 +1409,7 @@
     if (!window.confirm("Удалить товар " + currentProduct.title + "?")) return;
 
     setStatus(saveStatus, "Удаляю...");
-    var result = await client.from("products").delete().eq("id", currentProduct.id);
+    var result = await writeRecord("products", currentProduct, null, form);
     if (result.error) {
       setStatus(saveStatus, "Ошибка: " + result.error.message);
       return;
@@ -1345,7 +1435,7 @@
     });
     var result = await client
       .from("products")
-      .upsert(rows, { onConflict: "slug" })
+      .upsert(rows, { ignoreDuplicates: true, onConflict: "slug" })
       .select("id");
 
     if (result.error) {
@@ -1408,10 +1498,7 @@
       if (!item.title) throw new Error("Нужно название игры.");
 
       var row = steamKeyToRow(item);
-      var request = currentSteamKey && currentSteamKey.id
-        ? client.from("steam_keys").update(row).eq("id", currentSteamKey.id).select("*").single()
-        : client.from("steam_keys").insert(row).select("*").single();
-      var result = await request;
+      var result = await writeRecord("steam_keys", currentSteamKey, row, steamForm);
 
       if (result.error && isMissingPlatformError(result.error)) {
         steamKeysPlatformSupported = false;
@@ -1419,9 +1506,7 @@
           throw new Error(getPlatformMigrationHint() + " Без неё можно сохранять только обычные Steam ключи.");
         }
         var legacyRow = withoutPlatform(row);
-        result = currentSteamKey && currentSteamKey.id
-          ? await client.from("steam_keys").update(legacyRow).eq("id", currentSteamKey.id).select("*").single()
-          : await client.from("steam_keys").insert(legacyRow).select("*").single();
+        result = await writeRecord("steam_keys", currentSteamKey, legacyRow, steamForm);
       }
 
       if (result.error) throw result.error;
@@ -1440,7 +1525,7 @@
     if (!window.confirm("Удалить ключ " + currentSteamKey.title + "?")) return;
 
     setStatus(steamStatus, "Удаляю ключ...");
-    var result = await client.from("steam_keys").delete().eq("id", currentSteamKey.id);
+    var result = await writeRecord("steam_keys", currentSteamKey, null, steamForm);
     if (result.error) {
       setStatus(steamStatus, "Ошибка: " + result.error.message);
       return;
@@ -1458,7 +1543,7 @@
     });
     var result = await client
       .from("steam_keys")
-      .upsert(rows, { onConflict: "platform,title,region" })
+      .upsert(rows, { ignoreDuplicates: true, onConflict: "platform,title,region" })
       .select("id");
 
     if (result.error && isMissingPlatformError(result.error)) {
@@ -1466,7 +1551,7 @@
       var legacyRows = rows.map(withoutPlatform);
       result = await client
         .from("steam_keys")
-        .upsert(legacyRows, { onConflict: "title,region" })
+        .upsert(legacyRows, { ignoreDuplicates: true, onConflict: "title,region" })
         .select("id");
     } else {
       steamKeysPlatformSupported = true;
@@ -1505,6 +1590,7 @@
       button.classList.toggle("is-active", button.dataset.adminTab === tab);
     });
     if (isSteam && !currentSteamKey) runAction(steamForm, loadSteamKeys);
+    else syncVisible();
     window.scrollTo(0, 0);
   }
 
@@ -1536,6 +1622,10 @@
 
     setStatus(loginStatus, "");
     showAdmin();
+    window.setInterval(syncVisible, 15000);
+    window.addEventListener("focus", syncVisible);
+    window.addEventListener("online", syncVisible);
+    document.addEventListener("visibilitychange", syncVisible);
     runAction(form, loadProducts);
     switchAdminTab(window.location.hash === "#orders" ? "orders" : window.location.hash === "#steam" ? "steam" : "products");
     return true;
@@ -1669,13 +1759,13 @@
 
   var importProducts = document.querySelector("[data-import-products]");
   if (importProducts) importProducts.addEventListener("click", function () {
-    if (!canReplace(form) || !window.confirm("Импорт заменит совпадающие записи данными из файлов сайта. Продолжить?")) return;
+    if (!canReplace(form) || !window.confirm("Добавить недостающие записи из файлов сайта? Существующие записи останутся без изменений.")) return;
     runAction(form, importStaticProducts);
   });
 
   var importSteamKeys = document.querySelector("[data-import-steam-keys]");
   if (importSteamKeys) importSteamKeys.addEventListener("click", function () {
-    if (!canReplace(steamForm) || !window.confirm("Импорт заменит совпадающие записи данными из файлов сайта. Продолжить?")) return;
+    if (!canReplace(steamForm) || !window.confirm("Добавить недостающие записи из файлов сайта? Существующие записи останутся без изменений.")) return;
     runAction(steamForm, importStaticSteamKeys);
   });
 
