@@ -170,10 +170,11 @@
     if (account() !== owner) location.reload();
     else if (event.key === coverKey) window.dispatchEvent(new CustomEvent("vstore:restored"));
   });
+  let lastWake = -Infinity;
   window.addEventListener("pageshow", event => {
     if (!event.persisted) return;
     if (account() !== owner) location.reload();
-    else refresh();
+    else wake();
   });
   if (!owner) return;
   const button = document.querySelector("[data-refresh-sync]");
@@ -186,10 +187,18 @@
     };
   }
   try { mergeGuest(); } catch { /* Continue without persistent storage. */ }
-  for (const event of ["vstore:cart-change","vstore:favorites-change","online","focus"]) {
+  // Returning to a tab can fire pageshow, visibilitychange and focus together.
+  function wake() {
+    const now = performance.now();
+    if (document.hidden || now - lastWake < 1000) return;
+    lastWake = now;
+    refresh();
+  }
+  for (const event of ["vstore:cart-change","vstore:favorites-change","online"]) {
     window.addEventListener(event,refresh);
   }
   document.addEventListener("DOMContentLoaded", refresh);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+  window.addEventListener("focus", wake);
+  document.addEventListener("visibilitychange", wake);
   setInterval(() => { if (!document.hidden) refresh(); }, 60000);
 })();

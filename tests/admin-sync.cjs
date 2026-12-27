@@ -4,12 +4,15 @@ const assert = require("node:assert/strict");
 const user = { id: crypto.randomUUID(), email: "a@b.com" };
 let stamp = 0,
   imports = 0;
+const removedId = crypto.randomUUID();
 const version = () => new Date(1790000000000 + stamp++).toISOString();
 const db = {
   products: [
     {
       title: "Fortnite",
       slug: "fortnite",
+      active: true,
+      sort_order: 10,
       category: "Игры",
       price_from: "199 ₽",
       image: "favicon.svg",
@@ -36,7 +39,7 @@ const db = {
 (async () => {
   const b = await chromium.launch({ channel: "chrome" });
   try {
-    async function start() {
+    async function start(hash = "#products") {
       const p = await b.newPage({ viewport: { width: 1366, height: 840 } });
       p.setDefaultTimeout(4000);
       p.on("pageerror", console.error);
@@ -54,6 +57,87 @@ const db = {
               })
             : r.continue();
         if (!url.hostname.endsWith(".supabase.co")) return r.abort();
+        if (name === "admin_heartbeat")
+          return r.fulfill({
+            json: [
+              {
+                user_id: "peer",
+                editing: db.products[0].id,
+                label: "partner@example.com",
+              },
+            ],
+          });
+        if (name === "admin_product_batch") {
+          db.products[0].active = req.postDataJSON().batch[0].active;
+          db.products[0].updated_at = version();
+          return r.fulfill({ json: 1 });
+        }
+        if (name === "variant-photos")
+          return r.fulfill({ json: [{ name: "test.webp" }] });
+        if (name === "test.webp")
+          return r.fulfill({
+            path: "assets/catalog/fort.jpeg",
+            contentType: "image/jpeg",
+          });
+        if (name === "catalog_history") {
+          if (
+            url.searchParams.has("action") ||
+            url.searchParams.get("id") === "eq.2"
+          ) {
+            const deleted = {
+              id: 2,
+              record_id: removedId,
+              title: "Deleted",
+              author: user.email,
+              happened_at: version(),
+              action: "DELETE",
+              entity: "products",
+              changed: ["title"],
+              previous: {
+                ...db.products[0],
+                id: removedId,
+                title: "Deleted",
+                slug: "deleted",
+                active: true,
+              },
+            };
+            return r.fulfill({
+              json: url.searchParams.has("id")
+                ? deleted
+                : db.products.some((p) => p.id === removedId)
+                  ? []
+                  : [deleted],
+            });
+          }
+          const entry = {
+            id: 1,
+            record_id: db.products[0].id,
+            author: "partner@example.com",
+            title: "Fortnite",
+            changed: ["title"],
+            changes: { title: "Fortnite" },
+            previous: { ...db.products[0], title: "Old Fortnite" },
+            action: "UPDATE",
+            entity: "products",
+            happened_at: version(),
+          };
+          return r.fulfill({
+            json: url.searchParams.has("id") ? entry : [entry],
+          });
+        }
+        if (req.method() === "HEAD")
+          return r.fulfill({
+            headers: {
+              "content-range": "0-1/2",
+              "access-control-expose-headers": "content-range",
+            },
+          });
+        if (db[name] && req.method() === "GET" && url.searchParams.has("id"))
+          return r.fulfill({
+            json: db[name].filter(
+              (item) => url.searchParams.get("id") === "eq." + item.id,
+            ),
+          });
         let json =
           {
             token: {
@@ -79,7 +163,11 @@ const db = {
         }
         if (db[name] && req.method() === "POST") {
           if (!Array.isArray(req.postDataJSON())) {
-            const copy = { ...req.postDataJSON(), id: crypto.randomUUID(), updated_at: version() };
+            const copy = {
+              ...req.postDataJSON(),
+              id: req.postDataJSON().id || crypto.randomUUID(),
+              updated_at: version(),
+            };
             db[name].push(copy);
             return r.fulfill({ json: [copy] });
           }
@@ -90,13 +178,95 @@ const db = {
         return r.fulfill({ json });
       });
       await p.goto(
-        (process.env.TEST_ORIGIN || "http://localhost:8274") + "/admin.html",
+        (process.env.TEST_ORIGIN || "http://localhost:8274") +
+          "/admin.html" +
+          hash,
       );
       await p.fill("input[name=email]", user.email);
       await p.fill("input[name=password]", "testing");
       await p.click("[data-login-form] button");
-      await p.waitForSelector(".admin-product");
+      await p.waitForSelector(hash ? ".admin-product" : ".ws-stats");
       return p;
+    }
+    {
+      const original = structuredClone(db.products);
+      const d = await start("");
+      const tab = (key) => d.click("[data-admin-tab=" + key + "]");
+      await d.waitForSelector(".ws-event");
+      for (const width of [320, 390, 768, 1024, 1366]) {
+        await d.setViewportSize({ width, height: 820 });
+        assert(
+          await d.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+      }
+      await tab("history");
+      await d.click(".ws-event");
+      await d.waitForSelector(".ws-diff");
+      await d.click("#dialog-content .admin-button");
+      await d.waitForSelector("#admin-dialog", { state: "hidden" });
+      assert.equal(db.products[0].title, "Old Fortnite");
+      await d.getByRole("button", { name: "Корзина", exact: true }).click();
+      await d.locator(".ws-event").filter({ hasText: "Deleted" }).click();
+      await d.getByRole("button", { name: "Вернуть скрытым" }).click();
+      await d.waitForSelector("text=Корзина пуста");
+      assert.equal(db.products.find((p) => p.id === removedId).active, false);
+      await tab("products");
+      await d.waitForFunction(
+        () => document.querySelector("[name=title]").value === "Old Fortnite",
+      );
+      await d.click("[data-batch]");
+      await d.click(".ws-state");
+      await d.click("#dialog-content .admin-button");
+      await d.waitForFunction(
+        () => document.querySelector("[name=active]").checked === false,
+      );
+      await d.click("[data-page=prices]:visible");
+      await d.click("[data-adjust]");
+      await d.click("#dialog-content .admin-button");
+      assert.equal(await d.inputValue("[data-price-value]"), "209 ₽");
+      await d.click(".group-tools .copy-action");
+      assert.equal(await d.locator("[data-price-group]").count(), 2);
+      assert.equal(
+        await d.locator("[data-price-image]").last().inputValue(),
+        "assets/avatars/nova.svg",
+      );
+      await d.locator(".group-tools [aria-label=Выше]").last().click();
+      assert.match(await d.inputValue("[data-group-title]"), /копия/);
+      // Both handles must be visible before pressing the mouse button.
+      const handles = d.locator(".group-tools [draggable]");
+      await handles
+        .first()
+        .evaluate((node) => node.scrollIntoView({ block: "start" }));
+      await handles.first().dragTo(handles.last());
+      assert.equal(await d.inputValue("[data-group-title]"), "VC");
+      await d.locator(".price-photo .copy-action").first().click();
+      await d.click(".ws-photo");
+      assert.match(await d.inputValue("[data-price-image]"), /variant-photos/);
+      await d.waitForSelector(".peer:visible");
+      for (const width of [320, 390, 768, 1024, 1366]) {
+        await d.setViewportSize({ width, height: 820 });
+        if (width === 320) {
+          if (await d.isVisible("[data-products-list]")) {
+            await d.locator("[data-products-list] button").first().click();
+            await d.click("[data-page=prices]:visible");
+          }
+        }
+        assert(
+          await d.evaluate(
+            () => document.documentElement.scrollWidth <= innerWidth,
+          ),
+        );
+      }
+      await tab("media");
+      await d.waitForSelector(".ws-photo");
+      console.log(
+        "PASS dashboard, rollback, trash, bulk visibility, prices, group copy, move, photo library, presence",
+      );
+
+      await d.close();
+      db.products = original;
     }
     const a = await start(),
       c = await start();
@@ -162,21 +332,41 @@ const db = {
     await second.locator("[data-price-value]").fill("550 ₽");
     await second.locator("[data-price-image]").fill("");
     await second.locator("[data-repeat-photo]").click();
-    assert.equal(await second.locator("[data-price-image]").inputValue(), "assets/avatars/nova.svg");
+    assert.equal(
+      await second.locator("[data-price-image]").inputValue(),
+      "assets/avatars/nova.svg",
+    );
     for (const width of [320, 390, 768, 1366]) {
       await d.setViewportSize({ width, height: 800 });
-      assert(await d.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert(
+        await d.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
     }
     await d.click(save);
     await d.waitForSelector('[data-save-status]:text-is("Сохранено")');
     assert.equal(db.products.length, 2);
     assert.equal(db.products[0].prices[0].rows.length, 1);
     assert.equal(db.products[1].active, false);
-    assert.deepEqual(db.products[1].prices[0].rows[1], ["2400", "550 ₽", null, "assets/avatars/nova.svg"]);
-    await rows.first().locator("input[type=file]").setInputFiles("assets/catalog/fort.jpeg");
+    assert.deepEqual(db.products[1].prices[0].rows[1], [
+      "2400",
+      "550 ₽",
+      null,
+      "assets/avatars/nova.svg",
+    ]);
+    await rows
+      .first()
+      .locator("input[type=file]")
+      .setInputFiles("assets/catalog/fort.jpeg");
     await rows.first().locator(".row-copies .copy-action").first().click();
     await rows.first().getByText("Убрать").click();
-    assert.equal(await second.locator("input[type=file]").evaluate(el => el.files.length), 1);
+    assert.equal(
+      await second
+        .locator("input[type=file]")
+        .evaluate((el) => el.files.length),
+      1,
+    );
     await d.click("[data-admin-tab=steam]");
     await d.click("[data-copy-record]:visible");
     await d.click("[data-page=editions]");

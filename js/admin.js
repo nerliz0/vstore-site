@@ -419,8 +419,8 @@
       prices: product.prices || [],
       regions: product.regions || [],
       active: product.active !== false,
-      sort_order: Number.isFinite(Number(product.sortOrder || product.sort_order))
-        ? Number(product.sortOrder || product.sort_order)
+      sort_order: Number.isFinite(Number(product.sortOrder ?? product.sort_order))
+        ? Number(product.sortOrder ?? product.sort_order)
         : 100
     };
   }
@@ -450,7 +450,7 @@
       prices: row.prices || [],
       regions: row.regions || [],
       active: row.active !== false,
-      sortOrder: row.sort_order || 100
+      sortOrder: row.sort_order ?? 100
     };
   }
 
@@ -466,8 +466,8 @@
       cover: item.cover || "",
       editions: normalizeSteamEditions(item),
       active: item.active !== false,
-      sort_order: Number.isFinite(Number(item.sortOrder || item.sort_order))
-        ? Number(item.sortOrder || item.sort_order)
+      sort_order: Number.isFinite(Number(item.sortOrder ?? item.sort_order))
+        ? Number(item.sortOrder ?? item.sort_order)
         : 100
     };
   }
@@ -501,7 +501,7 @@
       cover: row.cover || "",
       editions: normalizeSteamEditions(row),
       active: row.active !== false,
-      sortOrder: row.sort_order || 100
+      sortOrder: row.sort_order ?? 100
     };
   }
 
@@ -816,6 +816,7 @@
   function appendPhoto(item, initial) {
     var box = createElement("div", "price-photo");
     var preview = createElement("img");
+    preview.loading = "lazy";
     preview.alt = "Фото варианта";
     var label = createInput("Фото варианта", initial, "https://… или assets/…", "priceImage");
     var input = label.querySelector("input");
@@ -828,7 +829,9 @@
     var hint = createElement("small");
     hint.setAttribute("role", "status");
     upload.type = reset.type = "button";
-    box.append(preview, label, file, upload, reset, hint);
+    box.append(preview, label, file, upload, copyButton("Медиатека", function () {
+      workspace.pick(input);
+    }), reset, hint);
     item.appendChild(box);
 
     function show(url) {
@@ -981,6 +984,7 @@
     });
     repeat.dataset.repeatPhoto = "";
     actions.appendChild(repeat);
+    workspace.moveControls(item, actions);
     item.appendChild(actions);
     container.appendChild(item);
     return item;
@@ -1017,9 +1021,30 @@
     card.appendChild(head);
     card.appendChild(recipientLabel);
     card.appendChild(rows);
+    var tools = createElement("div", "group-tools");
+    tools.appendChild(copyButton("Дублировать группу", function () {
+      var clone = appendPriceGroup({ title: titleLabel.querySelector("input").value + " (копия)", recipient: preset.value }, target);
+      card.after(clone);
+      var dest = clone.querySelector("[data-price-rows]");
+      dest.replaceChildren();
+      Array.from(rows.children).forEach(function (src) {
+        var next = appendPriceRow(dest, ["", "", src.originalDetails]);
+        ["price-name", "price-value", "price-details"].forEach(function (key) {
+          var field = "[data-" + key + "]";
+          next.querySelector(field).value = src.querySelector(field).value;
+        });
+        next.copyPhoto(src);
+      });
+      var name = clone.querySelector("[data-group-title]");
+      name.dispatchEvent(new Event("input", { bubbles: true }));
+      name.select();
+    }));
+    workspace.moveControls(card, tools);
+    head.after(tools);
     asArray(group && group.rows).forEach(function (row) { appendPriceRow(rows, row); });
     if (!asArray(group && group.rows).length) appendPriceRow(rows, ["", ""]);
     target.appendChild(card);
+    return card;
   }
 
   function appendRegion(region) {
@@ -1068,6 +1093,9 @@
     item.appendChild(copyButton("Дублировать издание", function () {
       duplicateRow(item, appendSteamEdition({}));
     }));
+    var moves = createElement("div", "row-copies");
+    workspace.moveControls(item, moves);
+    item.appendChild(moves);
     steamEditionsList.appendChild(item);
     return item;
   }
@@ -1266,7 +1294,7 @@
     form.elements.filters.value = fromList(product.filters);
     form.elements.items.value = fromList(product.items);
     form.elements.aliases.value = fromList(product.aliases);
-    form.elements.sortOrder.value = product.sortOrder || 100;
+    form.elements.sortOrder.value = product.sortOrder ?? 100;
     form.elements.description.value = product.description || "";
     form.elements.accent.value = product.accent || "#8b5cf6";
     form.elements.accentRgb.value = product.accentRgb || "139, 92, 246";
@@ -1284,6 +1312,7 @@
     asArray(product.regions).forEach(appendRegion);
 
     renderList();
+    workspace.presence();
     updatePreview();
   }
 
@@ -1301,7 +1330,7 @@
     steamForm.elements.keyTags.value = fromList(item.tags);
     steamForm.elements.keyAliases.value = fromList(item.aliases);
     steamForm.elements.keyCover.value = item.cover || "";
-    steamForm.elements.keySortOrder.value = item.sortOrder || 100;
+    steamForm.elements.keySortOrder.value = item.sortOrder ?? 100;
     steamForm.elements.keyActive.checked = item.active !== false;
     if (steamEditionsList) {
       steamEditionsList.replaceChildren();
@@ -1309,6 +1338,7 @@
     }
 
     renderSteamList();
+    workspace.presence();
   }
 
   function readSteamForm() {
@@ -1323,7 +1353,7 @@
       aliases: toList(steamForm.elements.keyAliases.value),
       cover: steamForm.elements.keyCover.value.trim(),
       editions: readSteamEditions(),
-      sortOrder: Number(steamForm.elements.keySortOrder.value) || 100,
+      sortOrder: Number(steamForm.elements.keySortOrder.value || 100),
       active: steamForm.elements.keyActive.checked
     };
   }
@@ -1342,7 +1372,7 @@
       filters: toList(form.elements.filters.value),
       items: toList(form.elements.items.value),
       aliases: toList(form.elements.aliases.value),
-      sortOrder: Number(form.elements.sortOrder.value) || 100,
+      sortOrder: Number(form.elements.sortOrder.value || 100),
       description: form.elements.description.value.trim(),
       accent: form.elements.accent.value.trim() || "#8b5cf6",
       accentRgb: form.elements.accentRgb.value.trim() || "139, 92, 246",
@@ -1435,7 +1465,12 @@
       (keys ? renderSteamList : renderList)();
       // The selection or draft may have changed during the network request.
       active = keys ? currentSteamKey : currentProduct;
-      if (!active || !active.id) return;
+      if (!active || !active.id) {
+        if (!editor.classList.contains("is-dirty") && !panel.classList.contains("is-editing") && records.length) {
+          (keys ? fillSteamForm : fillForm)(records[0]);
+        }
+        return;
+      }
       var latest = records.find(function (item) { return item.id === active.id; });
       if (!force && latest && latest.updatedAt === active.updatedAt) return;
       if (!force && editor.classList.contains("is-dirty")) {
@@ -1682,14 +1717,23 @@
     await loadSteamKeys();
   }
 
-  var loadOrders;
+  var workspace, loadOrders, initialProducts;
+  async function ensureProducts() {
+    if (!currentProduct && !initialProducts) {
+      initialProducts = runAction(form, loadProducts).finally(function () { initialProducts = null; });
+    }
+    await initialProducts;
+    return products;
+  }
+
   function switchAdminTab(tab) {
     var isSteam = tab === "steam";
     var orders = document.querySelector("[data-orders]");
     if (orders) orders.hidden = tab !== "orders";
-    if (productsPanel) productsPanel.hidden = isSteam || tab === "orders";
+    if (productsPanel) productsPanel.hidden = tab !== "products";
     if (steamPanel) steamPanel.hidden = !isSteam;
     document.body.dataset.adminMode = tab;
+    workspace.show(tab);
     if (tab === "orders") {
       if (!loadOrders) loadOrders = window.VSTORE_ORDERS.historyPanel(orders, client);
       loadOrders();
@@ -1700,7 +1744,8 @@
     document.querySelectorAll("[data-admin-tab]").forEach(function (button) {
       button.classList.toggle("is-active", button.dataset.adminTab === tab);
     });
-    if (isSteam && !currentSteamKey) runAction(steamForm, loadSteamKeys);
+    if (tab === "products" && !currentProduct) ensureProducts();
+    else if (isSteam && !currentSteamKey) runAction(steamForm, loadSteamKeys);
     else syncVisible();
     window.scrollTo(0, 0);
   }
@@ -1732,13 +1777,22 @@
     }
 
     setStatus(loginStatus, "");
+    workspace = window.VSTORE_WORKSPACE({
+      client, user: session.user, form, steamForm, switchAdminTab,
+      products: ensureProducts, current: editor => editor === form ? currentProduct : currentSteamKey,
+      refresh: syncVisible,
+      newProduct: async function () {
+        await ensureProducts();
+        if (!productsPanel.hidden && !productsPanel.inert) newProduct.click();
+      }
+    });
     showAdmin();
     window.setInterval(syncVisible, 15000);
     window.addEventListener("focus", syncVisible);
     window.addEventListener("online", syncVisible);
     document.addEventListener("visibilitychange", syncVisible);
-    runAction(form, loadProducts);
-    switchAdminTab(window.location.hash === "#orders" ? "orders" : window.location.hash === "#steam" ? "steam" : "products");
+    var tab = window.location.hash.slice(1);
+    switchAdminTab(["products","steam","orders","history","media"].includes(tab) ? tab : "overview");
     return true;
   }
 

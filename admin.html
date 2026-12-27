@@ -13,8 +13,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/admin.css?v=20261227-02" />
-  <link rel="stylesheet" href="css/orders.css?v=20261227-02" />
+  <link rel="stylesheet" href="css/admin.css?v=20261227-03" />
+  <link rel="stylesheet" href="css/admin-workspace.css?v=20261227-03" />
+  <link rel="stylesheet" href="css/orders.css?v=20261227-03" />
 </head>
 
 <body>
@@ -46,7 +47,8 @@
           <img src="assets/brand/logo.svg" alt="Vstore" width="160" height="48" />
         </a>
         <nav class="admin-tabs" aria-label="Разделы админки">
-          <button class="is-active" type="button" data-admin-tab="products">
+          <button type="button" data-admin-tab="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v10H3zM14 3h7v6h-7zM14 13h7v8h-7zM3 17h7v4H3z"/></svg>Обзор</button>
+          <button type="button" data-admin-tab="products">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></svg>Товары
           </button>
           <button type="button" data-admin-tab="steam">
@@ -55,6 +57,8 @@
           <button type="button" data-admin-tab="orders">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v19l-4-2-4 2-4-2-4 2zM8 9h8m-8 5h5"/></svg>Заказы
           </button>
+          <button type="button" data-admin-tab="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l4 2"/></svg>История</button>
+          <button type="button" data-admin-tab="media"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m3 17 6-6 4 4 3-3 5 5"/><circle cx="15" cy="8" r="1"/></svg>Медиа</button>
         </nav>
         <div class="admin-account">
           <a href="catalog.html" target="_blank" rel="noopener">Магазин ↗</a>
@@ -62,6 +66,11 @@
         </div>
       </header>
 
+      <section id="workspace" hidden></section>
+      <dialog id="admin-dialog" aria-labelledby="dialog-title">
+        <header><h2 id="dialog-title"></h2><button type="button" aria-label="Закрыть">×</button></header>
+        <div id="dialog-content"></div>
+      </dialog>
       <section class="orders" data-orders hidden></section>
       <div class="admin-layout" data-products-panel>
         <aside class="admin-sidebar">
@@ -73,6 +82,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
             <input data-products-search type="search" aria-label="Поиск по списку" placeholder="Название или категория" />
           </label>
+          <button class="copy-action batch-open" type="button" data-batch>Порядок и видимость</button>
           <p class="admin-list-status" data-list-status role="status"></p>
           <div class="admin-products" data-products-list></div>
           <details class="admin-import">
@@ -92,6 +102,7 @@
                 <span>На витрине</span>
               </label>
             </div>
+            <p class="peer" hidden></p>
             <div class="editor-tabs" role="group" aria-label="Поля карточки">
               <button type="button" data-page="main" aria-pressed="true">Карточка</button>
               <button type="button" data-page="prices" aria-pressed="false">Цены и регионы</button>
@@ -142,6 +153,7 @@
               </aside>
             </div>
             <div class="editor-page" data-editor-page="prices" hidden>
+              <button type="button" class="copy-action" data-adjust>Изменить цены сразу</button>
               <p>Для каждого номинала можно загрузить JPG, PNG или WebP до 10 МБ или вставить ссылку. Без фото останется стандартная картинка. Начальная цена каталога меняется во вкладке «Карточка».</p>
               <section class="admin-card">
                 <div class="admin-card__head">
@@ -291,6 +303,7 @@
                 <span>На витрине</span>
               </label>
             </div>
+            <p class="peer" hidden></p>
             <div class="editor-tabs" role="group" aria-label="Поля карточки">
               <button type="button" data-page="main" aria-pressed="true">Карточка</button>
               <button type="button" data-page="editions" aria-pressed="false">Издания и цены</button>
@@ -371,11 +384,12 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-  <script src="js/supabase-config.js?v=20261227-02"></script>
-  <script src="js/products-data.js?v=20261227-02"></script>
-  <script src="js/orders.js?v=20261227-02"></script>
-  <script src="js/product-options.js?v=20261227-02"></script>
-  <script src="js/admin.js?v=20261227-02"></script>
+  <script src="js/supabase-config.js?v=20261227-03"></script>
+  <script src="js/products-data.js?v=20261227-03"></script>
+  <script src="js/orders.js?v=20261227-03"></script>
+  <script src="js/product-options.js?v=20261227-03"></script>
+  <script src="js/admin-workspace.js?v=20261227-03"></script>
+  <script src="js/admin.js?v=20261227-03"></script>
 </body>
 
 </html>

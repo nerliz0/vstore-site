@@ -165,6 +165,7 @@
     const search = node("input");
     const filter = node("select");
     let generation = 0;
+    let lastVersions = null;
     if (admin) {
       const tools = node("div","","order-filters");
       search.type = "search";
@@ -180,6 +181,7 @@
         generation++;
         limit = 10;
         previous = "";
+        lastVersions = null;
         list.replaceChildren();
         more.hidden = true;
         status.textContent = "Ищем заказы…";
@@ -241,12 +243,18 @@
       }
       return row;
     }
-    async function load() {
+    function versions(rows) {
+      return JSON.stringify(rows.map(row => [row.id, row.status, row.updated_at]));
+    }
+    async function load(background = false) {
       if (busy || root.hidden) return;
       const current = generation;
       busy = refresh.disabled = more.disabled = true;
       try {
-        let query = api.from("customer_orders").select("id,status,items,created_at,updated_at");
+        // Poll lightweight versions. Manual refresh and changed results always fetch full orders.
+        const check = background === true && lastVersions !== null;
+        const fields = check ? "id,status,updated_at" : "id,status,items,created_at,updated_at";
+        let query = api.from("customer_orders").select(fields);
         if (owner) query = query.eq("user_id",owner);
         if (admin && filter.value) query = query.eq("status", filter.value);
         if (admin && search.value.trim()) {
@@ -261,7 +269,13 @@
           .abortSignal(AbortSignal.timeout(15000));
         if (current !== generation) return;
         if (error) throw error;
+        const signatureVersions = versions(data);
+        if (check && signatureVersions !== lastVersions) {
+          reloadPending = true;
+          return;
+        }
         status.textContent = data.length ? "" : admin && (search.value || filter.value) ? "Заказы не найдены" : "Пока нет заказов";
+        if (check) return;
         more.hidden = data.length <= limit;
         const shown = data.slice(0,limit);
         const signature = JSON.stringify(shown);
@@ -278,6 +292,7 @@
           }
           previous = signature;
         }
+        lastVersions = signatureVersions;
       } catch {
         if (current !== generation) return;
         status.textContent = "Не удалось обновить заказы. Попробуйте позже.";
@@ -292,8 +307,11 @@
       if (busy) reloadPending = true;
       else load();
     });
-    window.addEventListener("focus",load);
-    setInterval(() => { if (!document.hidden && root.offsetWidth) load(); },30000);
+    function poll() {
+      if (!document.hidden && root.offsetWidth) load(true);
+    }
+    window.addEventListener("focus", poll);
+    setInterval(poll, 30000);
     return load;
   }
   window.VSTORE_ORDERS = { checkout, historyPanel };

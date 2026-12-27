@@ -438,3 +438,59 @@ test("variant photos allow local assets and HTTPS while legacy rows keep automat
   }
   assert.equal(bestValue([["60 UC", "90 ₽", null, url], ["600 UC", "820 ₽"]]), 1);
 });
+
+test("order polling checks versions first and fetches items only on change", async () => {
+  const calls = [];
+  let tick;
+  let rows = [];
+  const query = {
+    select(fields) { calls.push(fields); return this; },
+    eq() { return this; }, order() { return this; }, limit() { return this; },
+    abortSignal() { return { data: rows }; }
+  };
+  const ctx = {
+    window: { addEventListener() {} }, AbortSignal,
+    document: { createElement: () => ({
+      append() {}, setAttribute() {}, querySelectorAll: () => [], replaceChildren() {}
+    }) },
+    setInterval(fn) { tick = fn; }
+  };
+  vm.runInNewContext(read("js/orders.js"),ctx);
+  const root = { offsetWidth: 300, replaceChildren() {} };
+  const load = ctx.window.VSTORE_ORDERS.historyPanel(root, { from: () => query }, "buyer");
+  await load();
+  tick();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.length, 2);
+  assert(!calls[1].includes("items"));
+  rows = [{ id: "new", status: "new", updated_at: "today" }];
+  tick();
+  rows = [];
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(calls.length, 4);
+  assert(calls[3].includes("items"));
+  root.offsetWidth = 0;
+  tick();
+  assert.equal(calls.length, 4);
+});
+
+test("customer sync coalesces simultaneous tab wake events without delaying edits", async () => {
+  const events = {};
+  const listen = (name, fn) => { events[name] = fn; };
+  let reads = 0;
+  const ctx = {
+    window: { addEventListener: listen },
+    document: { addEventListener: listen, querySelector: () => null },
+    localStorage: { getItem: key => key === "vstore-customer-v1" ? '{"user":{"id":"buyer"}}' : null },
+    navigator: { locks: { request: async () => { reads++; } } },
+    performance, setInterval() {}
+  };
+  vm.runInNewContext(read("js/customer.js"),ctx);
+  events.visibilitychange();
+  events.focus();
+  events.pageshow({ persisted: true });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(reads, 1);
+  await events["vstore:cart-change"]();
+  assert.equal(reads, 2);
+});
