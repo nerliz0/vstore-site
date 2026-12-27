@@ -355,6 +355,7 @@
       var priceValue = firstValue(edition.priceValue, edition.price_value, item.priceValue, item.price_value, 0);
 
       return {
+        ...(edition.hidden ? {hidden:true} : {}),
         name: edition.name || edition.title || (index ? "Edition " + (index + 1) : "Standard Edition"),
         region: edition.region || item.region || "Global",
         priceLabel: edition.priceLabel || edition.price_label || item.priceLabel || item.price_label || "",
@@ -1047,6 +1048,20 @@
     return card;
   }
 
+  function visibilityButton(card, name, hidden) {
+    var toggle = copyButton("", function () {
+      draw(!card.hasAttribute("data-offline"));
+      card.querySelector("input").dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    function draw(off) {
+      card.toggleAttribute("data-offline", off);
+      toggle.textContent = (off ? "Показать " : "Скрыть ") + name;
+      toggle.title = off ? "Скрыто с витрины" : "На витрине";
+    }
+    draw(Boolean(hidden));
+    return toggle;
+  }
+
   function appendRegion(region) {
     var card = createElement("section", "admin-builder-card admin-region-card");
     var head = createElement("div", "admin-region-grid");
@@ -1066,6 +1081,7 @@
     head.appendChild(createInput("Название", region && region.name, "Турция", "regionName"));
     head.appendChild(createInput("Валюта", region && region.currency, "TRY", "regionCurrency"));
     tools.appendChild(addGroup);
+    tools.appendChild(visibilityButton(card, "регион", region?.hidden));
     tools.appendChild(createRemoveButton("Удалить регион"));
     card.appendChild(head);
     card.appendChild(tools);
@@ -1091,9 +1107,10 @@
     item.appendChild(createTextarea("Пометка", edition && edition.note, "Например, включает все дополнения", "steamEditionNote"));
     item.appendChild(createRemoveButton("×"));
     item.appendChild(copyButton("Дублировать издание", function () {
-      duplicateRow(item, appendSteamEdition({}));
+      duplicateRow(item, appendSteamEdition({hidden:item.hasAttribute("data-offline")}));
     }));
     var moves = createElement("div", "row-copies");
+    moves.appendChild(visibilityButton(item, "издание", edition?.hidden));
     workspace.moveControls(item, moves);
     item.appendChild(moves);
     steamEditionsList.appendChild(item);
@@ -1151,6 +1168,7 @@
     return Array.prototype.slice.call(regionsList.querySelectorAll(":scope > [data-region]"))
       .map(function (region) {
         return {
+          ...(region.hasAttribute("data-offline") ? {hidden:true} : {}),
           code: region.querySelector("[data-region-code]").value.trim(),
           name: region.querySelector("[data-region-name]").value.trim(),
           currency: region.querySelector("[data-region-currency]").value.trim(),
@@ -1168,6 +1186,7 @@
     return Array.prototype.slice.call(steamEditionsList.querySelectorAll("[data-steam-edition]"))
       .map(function (item) {
         return {
+          ...(item.hasAttribute("data-offline") ? {hidden:true} : {}),
           name: item.querySelector("[data-steam-edition-name]").value.trim(),
           region: item.querySelector("[data-steam-edition-region]").value.trim() || "Global",
           priceLabel: item.querySelector("[data-steam-edition-price-label]").value.trim(),

@@ -494,3 +494,21 @@ test("customer sync coalesces simultaneous tab wake events without delaying edit
   await events["vstore:cart-change"]();
   assert.equal(reads, 2);
 });
+
+test("storefront excludes hidden regions and editions without reviving empty lists", async () => {
+  const hidden = {hidden:true, region:"TR", priceValue:10};
+  const visible = {region:"US", priceValue:20, priceLabel:"20 ₽"};
+  const window = {VSTORE_SUPABASE_URL:"https://example.test",VSTORE_SUPABASE_ANON_KEY:"test"};
+  vm.runInNewContext(read("js/supabase-products.js"), {
+    window, URL, AbortController, setTimeout, clearTimeout, console,
+    fetch: async url => ({ok:true, json:async () => [[hidden],[hidden,visible],[]].map((rows,i) =>
+      ({title:"Test",slug:String(i),regions:rows,editions:rows,price_label:"10 ₽"}))})
+  });
+  const products = await window.VSTORE_PRODUCTS_READY;
+  assert.equal(products.length,2);
+  assert.deepEqual(products[0].regions,[visible]);
+  const keys = await window.VSTORE_LOAD_KEYS("steam");
+  assert.equal(keys.length,2);
+  assert.deepEqual(keys[0].editions,[visible]);
+  assert.equal(keys[0].price_label,"20 ₽");
+});

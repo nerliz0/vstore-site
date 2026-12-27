@@ -26,7 +26,7 @@
       details: asArray(row.details),
       guarantee: row.guarantee || "",
       prices: asArray(row.prices),
-      regions: asArray(row.regions)
+      regions: asArray(row.regions).filter(region => !region.hidden)
     };
   }
 
@@ -110,15 +110,23 @@
     try {
       var rows = await loadRows("products");
       // An empty successful result means the administrator hid all products.
-      window.VSTORE_PRODUCTS = rows.map(mapProduct);
+      window.VSTORE_PRODUCTS = rows.filter(row => !asArray(row.regions).length || row.regions.some(region => !region.hidden)).map(mapProduct);
     } catch {
       console.warn("Vstore: используется резервный каталог.");
     }
     return window.VSTORE_PRODUCTS || [];
   }
 
-  window.VSTORE_LOAD_KEYS = function (platform) {
-    return loadRows("steam_keys", platform);
+  window.VSTORE_LOAD_KEYS = async function (platform) {
+    const rows = await loadRows("steam_keys", platform);
+    return rows.flatMap(row => {
+      const editions = asArray(row.editions);
+      if (!editions.some(item => item.hidden)) return [row];
+      const visible = editions.filter(item => !item.hidden);
+      if (!visible.length) return [];
+      const first = visible.reduce((a,b) => Number(a.priceValue) <= Number(b.priceValue) ? a : b);
+      return [{...row, editions:visible, region:first.region, price_label:first.priceLabel, price_value:first.priceValue}];
+    });
   };
   window.VSTORE_PRODUCTS_READY = loadProducts();
 })();

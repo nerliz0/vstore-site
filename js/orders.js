@@ -147,6 +147,76 @@
     return [bound("0"),bound("f")];
   }
 
+  // The one-time code comes from a private chat. Telegram login alone is not consent.
+  async function setupBot(api, admin, hint) {
+    if (!api.rpc) return null;
+    const settings = (action, code = null) => api.rpc("tg_settings", {
+      p_manager:admin, p_action:action, p_code:code
+    }).abortSignal(AbortSignal.timeout(6000));
+    const {data,error} = await settings("read");
+    if (error || !data?.me) return null;
+    const panel = node("details", "", "telegram-orders");
+    const title = node("summary");
+    const note = node("p", admin
+      ? "Подключайте только свой Telegram. Бот получит доступ к заказам от вашего имени."
+      : "Бот сообщит о новых заказах и смене статуса. Включите уведомления в личном чате.");
+    const link = node("a","1. Открыть бота и нажать «Запустить» ↗");
+    link.href = "https://t.me/VstoreXBot?start=" + (admin ? "team" : "buyer");
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    const command = admin ? "/start team" : "/start buyer";
+    const fallback = node("p","Если приложение не открылось, найдите @VstoreXBot в Telegram и отправьте в личный чат ");
+    const copy = node("button","Скопировать команду");
+    copy.type = "button";
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(command);
+        copy.textContent = "Команда скопирована";
+      } catch {
+        copy.textContent = "Скопируйте команду вручную";
+      }
+    };
+    fallback.append(node("code",command),copy);
+    const code = node("input");
+    code.placeholder = "2. Вставьте код из чата";
+    code.setAttribute("aria-label","Код из Telegram");
+    code.autocomplete = "off";
+    code.spellcheck = false;
+    const action = node("button");
+    action.type = "button";
+    const message = node("p");
+    message.setAttribute("role","status");
+    let linked = data.linked;
+    function draw() {
+      title.textContent = linked ? "Telegram · подключён" : "Telegram · подключить " + (admin ? "управление" : "уведомления");
+      link.hidden = fallback.hidden = code.hidden = note.hidden = linked;
+      action.textContent = linked ? "Отключить Telegram" : "Подключить";
+    }
+    action.onclick = async () => {
+      if (!linked && !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(code.value.trim())) {
+        message.textContent = "Скопируйте код целиком из сообщения бота.";
+        return;
+      }
+      if (!linked && admin && !confirm("Код получен в вашем личном чате с @VstoreXBot? Чат сможет управлять заказами.")) return;
+      action.disabled = true;
+      try {
+        const result = await settings(linked ? "stop" : "link",linked ? null : code.value.trim());
+        if (result.error) throw result.error;
+        linked = result.data.linked;
+        code.value = "";
+        draw();
+        message.textContent = linked ? (admin ? "Готово. Откройте /orders в чате с ботом." : "Уведомления включены.") : "Telegram отключён.";
+      } catch (error) {
+        message.textContent = error?.code === "23505" ? "Связь уже существует. Проверьте аккаунт и команду /stop в боте."
+          : linked ? "Не удалось отключить. Попробуйте ещё раз." : "Проверьте код. Через 5 минут нужен новый код из бота.";
+      } finally { action.disabled = false; }
+    };
+    draw();
+    panel.append(title,note,link,fallback,code,action,message);
+    hint.after(panel);
+    return data.me;
+  }
+
   function historyPanel(root, api, owner, requested) {
     const admin = !owner;
     const head = node("div","","orders-head");
@@ -200,6 +270,8 @@
       tools.append(search,filter,reset);
       hint.after(tools);
     }
+    let managerId;
+    const botReady = setupBot(api,admin,hint).catch(() => null);
     function card(order) {
       const row = node("details");
       const summary = node("summary");
@@ -213,10 +285,18 @@
       if (!admin) row.append(progress(order.status));
       row.append(lines(order.items, {repeat: !admin}),node("p","Статус обновлён " + date(order.updated_at)));
       if (admin) {
-        for (const next of transitions[order.status] || []) {
-          const button = node("button",labels[next]);
+        const handler = order.order_handlers?.user_id;
+        const mine = handler && handler === managerId;
+        let options = transitions[order.status] || [];
+        if (managerId && options.length) {
+          row.append(node("p",mine ? "Вы отвечаете за заказ" : handler ? "Заказ уже взял другой менеджер" : "Свободный заказ"));
+          options = mine ? [...options,"release"] : handler ? [] : ["claim"];
+        }
+        for (const next of options) {
+          const caption = ({claim:"Взять заказ", release:"Освободить заказ"})[next] || labels[next];
+          const button = node("button",caption);
           button.onclick = async () => {
-            if (busy || !confirm("Заказ " + number(order.id) + " → " + labels[next] + "?")) return;
+            if (busy || !confirm("Заказ " + number(order.id) + " → " + caption + "?")) return;
             busy = true;
             button.disabled = true;
             try {
@@ -253,7 +333,9 @@
       try {
         // Poll lightweight versions. Manual refresh and changed results always fetch full orders.
         const check = background === true && lastVersions !== null;
-        const fields = check ? "id,status,updated_at" : "id,status,items,created_at,updated_at";
+        if (admin) managerId = await botReady;
+        const fields = check ? "id,status,updated_at" : "id,status,items,created_at,updated_at" +
+          (managerId ? ",order_handlers(user_id)" : "");
         let query = api.from("customer_orders").select(fields);
         if (owner) query = query.eq("user_id",owner);
         if (admin && filter.value) query = query.eq("status", filter.value);

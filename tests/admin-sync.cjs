@@ -223,6 +223,15 @@ const db = {
         () => document.querySelector("[name=active]").checked === false,
       );
       await d.click("[data-page=prices]:visible");
+      await d.click("[data-add-region]");
+      await d.fill("[data-region-name]", "Турция");
+      await d.getByText("Скрыть регион", {exact:true}).click();
+      await d.click("[data-product-form] [type=submit]");
+      await d.waitForSelector('[data-save-status]:text-is("Сохранено")');
+      assert.equal(db.products[0].regions[0].hidden,true);
+      await d.click("[data-page=prices]:visible");
+      await d.getByText("Показать регион", {exact:true}).click();
+      await d.locator("[data-region]").getByText("Удалить регион").click();
       await d.click("[data-adjust]");
       await d.click("#dialog-content .admin-button");
       assert.equal(await d.inputValue("[data-price-value]"), "209 ₽");
@@ -370,7 +379,9 @@ const db = {
     await d.click("[data-admin-tab=steam]");
     await d.click("[data-copy-record]:visible");
     await d.click("[data-page=editions]");
-    await d.click("[data-steam-edition] .copy-action");
+    await d.getByText("Скрыть издание", {exact:true}).click();
+    await d.getByText("Показать издание", {exact:true}).click();
+    await d.getByText("Дублировать издание", {exact:true}).click();
     assert.equal(await d.locator("[data-steam-edition]").count(), 2);
     assert.equal(await d.isChecked("[name=keyActive]"), false);
     console.log(

@@ -141,3 +141,27 @@ body:has(.checkout-sheet[open]) { overflow: hidden; }
 .checkout-sheet .order-progress li::before { font-size: 13px; }
 .order-receipt { color: var(--violet); font-size: 17px; font-weight: 650; letter-spacing: .03em; }
 .checkout-sheet .order-secondary { background: transparent; color: #c6c1d4; }
+
+.orders .telegram-orders {
+  margin: 14px 0;
+  background: linear-gradient(110deg, #26213d, #191d2d);
+  border: 1px solid #bba2ff26;
+}
+.orders .telegram-orders summary {
+  display: flex;
+  color: #dacaff;
+  font-weight: 650;
+}
+.orders .telegram-orders [hidden] { display: none; }
+.orders .telegram-orders a { display: block; margin-bottom: 12px; }
+.orders .telegram-orders input {
+  width: min(100%, 375px);
+  background: #10101a;
+  border: 1px solid #ffffff24;
+  border-radius: 12px;
+  color: inherit;
+  font: inherit;
+  padding: 12px;
+  box-sizing: border-box;
+}
+.orders .telegram-orders button { margin: 10px 0 0 6px; }
