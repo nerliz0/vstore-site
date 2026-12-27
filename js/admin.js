@@ -1852,7 +1852,7 @@
     window.addEventListener("online", syncVisible);
     document.addEventListener("visibilitychange", syncVisible);
     var tab = window.location.hash.slice(1);
-    switchAdminTab(["products","steam","orders","history","media"].includes(tab) ? tab : "overview");
+    switchAdminTab(["products","steam","orders","finance","history","media"].includes(tab) ? tab : "overview");
     return true;
   }
 

@@ -831,9 +831,10 @@
     };
     function show(section) {
       tab = section;
-      root.hidden = !["overview", "history", "media"].includes(tab);
+      root.hidden = !["overview", "history", "media", "finance"].includes(tab);
       root.replaceChildren();
       if (tab === "overview") overview();
+      if (tab === "finance") window.VSTORE_FINANCE.mount(root, client);
       if (tab === "history") historyPage();
       if (tab === "media") {
         const box = el("div", null, "ws-content");

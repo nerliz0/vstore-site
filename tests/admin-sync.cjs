@@ -201,6 +201,9 @@ const db = {
           ),
         );
       }
+      await tab("finance");
+      await d.waitForSelector(".fin-kpis");
+      assert.equal(await d.locator(".fin-bar").count(), 7);
       await tab("history");
       await d.click(".ws-event");
       await d.waitForSelector(".ws-diff");
