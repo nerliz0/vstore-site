@@ -225,10 +225,23 @@ const db = {
       await d.click("[data-page=prices]:visible");
       await d.click("[data-add-region]");
       await d.fill("[data-region-name]", "Турция");
+      const region = d.locator("[data-region]");
+      for (const edition of ["Essential","Ultimate"]) {
+        await region.getByText("+ Издание", {exact:true}).click();
+        const group = region.locator("[data-edition]").last();
+        await group.locator("[data-group-title]").fill(edition);
+        await group.locator("[data-price-name]").fill("1 месяц");
+        await group.locator("[data-price-value]").fill("500 ₽");
+      }
+      await region.locator("[data-edition] .group-tools [aria-label=Выше]").last().click();
+      await d.click("[data-fold-all]");
+      assert.equal(await d.locator("[data-price-row]:visible").count(),0);
+      await d.click("[data-expand-all]");
       await d.getByText("Скрыть регион", {exact:true}).click();
       await d.click("[data-product-form] [type=submit]");
       await d.waitForSelector('[data-save-status]:text-is("Сохранено")');
       assert.equal(db.products[0].regions[0].hidden,true);
+      assert.deepEqual(db.products[0].regions[0].prices.map(g=>[g.title,g.edition]),[["Ultimate",true],["Essential",true]]);
       await d.click("[data-page=prices]:visible");
       await d.getByText("Показать регион", {exact:true}).click();
       await d.locator("[data-region]").getByText("Удалить регион").click();

@@ -13,9 +13,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/admin.css?v=20261227-04" />
-  <link rel="stylesheet" href="css/admin-workspace.css?v=20261227-04" />
-  <link rel="stylesheet" href="css/orders.css?v=20261227-04" />
+  <link rel="stylesheet" href="css/admin.css?v=20261228-01" />
+  <link rel="stylesheet" href="css/admin-workspace.css?v=20261228-01" />
+  <link rel="stylesheet" href="css/orders.css?v=20261228-01" />
 </head>
 
 <body>
@@ -154,12 +154,16 @@
             </div>
             <div class="editor-page" data-editor-page="prices" hidden>
               <button type="button" class="copy-action" data-adjust>Изменить цены сразу</button>
+              <button type="button" class="copy-action" data-fold-all>Свернуть всё</button>
+              <button type="button" class="copy-action" data-expand-all>Развернуть всё</button>
+              <p>Для разных подписок добавьте издания внутри региона. В каждом издании задайте сроки и цены. Для товара без регионов используйте общие цены.</p>
               <p>Для каждого номинала можно загрузить JPG, PNG или WebP до 10 МБ или вставить ссылку. Без фото останется стандартная картинка. Начальная цена каталога меняется во вкладке «Карточка».</p>
               <section class="admin-card">
                 <div class="admin-card__head">
                   <h2>Общие цены</h2>
                   <button class="admin-mini-button" type="button" data-add-price-group>+ Группа</button>
                 </div>
+                <button type="button" class="copy-action" data-new-edition>+ Издание</button>
                 <div class="admin-stack" data-prices-list></div>
               </section>
               <section class="admin-card">
@@ -384,12 +388,12 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-  <script src="js/supabase-config.js?v=20261227-04"></script>
-  <script src="js/products-data.js?v=20261227-04"></script>
-  <script src="js/orders.js?v=20261227-04"></script>
-  <script src="js/product-options.js?v=20261227-04"></script>
-  <script src="js/admin-workspace.js?v=20261227-04"></script>
-  <script src="js/admin.js?v=20261227-04"></script>
+  <script src="js/supabase-config.js?v=20261228-01"></script>
+  <script src="js/products-data.js?v=20261228-01"></script>
+  <script src="js/orders.js?v=20261228-01"></script>
+  <script src="js/product-options.js?v=20261228-01"></script>
+  <script src="js/admin-workspace.js?v=20261228-01"></script>
+  <script src="js/admin.js?v=20261228-01"></script>
 </body>
 
 </html>

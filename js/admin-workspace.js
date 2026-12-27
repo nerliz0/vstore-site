@@ -532,6 +532,14 @@
 
     // Only the handle starts a drag. Arrows also work with touch and keyboard.
     let moving;
+    const watchedLists = new WeakSet();
+    function refreshMoves(list) {
+      for (const child of list.children) {
+        if (!child.moveArrows) continue;
+        child.moveArrows[0].disabled = !child.previousElementSibling;
+        child.moveArrows[1].disabled = !child.nextElementSibling;
+      }
+    }
     function moveControls(
       item,
       host,
@@ -549,6 +557,7 @@
         moving = item;
         e.dataTransfer.setData("application/x-vstore-move", "move");
         e.dataTransfer.effectAllowed = "move";
+        e.stopPropagation();
         item.classList.add("moving");
       };
       grip.ondragend = () => {
@@ -587,7 +596,8 @@
             if (up) other.before(item);
             else other.after(item);
             onMove();
-            arrow.focus();
+            tools.scrollIntoView({block:"nearest"});
+          arrow.focus({preventScroll:true});
           },
           "",
         );
@@ -595,6 +605,14 @@
         tools.append(arrow);
       }
       host.append(tools);
+      item.moveArrows = tools.querySelectorAll("button");
+      queueMicrotask(() => {
+        const list = item.parentElement;
+        if (!list || watchedLists.has(list)) return;
+        watchedLists.add(list);
+        new MutationObserver(() => refreshMoves(list)).observe(list,{childList:true});
+        refreshMoves(list);
+      });
     }
 
     document.querySelector("[data-adjust]").onclick = () => {

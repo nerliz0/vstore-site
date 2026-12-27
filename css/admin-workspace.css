@@ -400,3 +400,10 @@ html:has(#admin-dialog[open]) {
   color: #ffcd8b;
   background: #503925;
 }
+.fold-toggle { justify-self: start; max-width: 100%; overflow-wrap: anywhere; text-align:left; }
+.folded > :not(.fold-toggle) { display:none !important; }
+[data-edition] { border-left: 3px solid var(--accent); }
+.ws-move span { user-select:none; -webkit-user-drag:element; }
+.ws-move button:disabled { opacity:.24; cursor:default; }
+.ws-move:has(button:first-of-type:disabled):has(button:last-child:disabled) { display:none; }
+[data-region] > .admin-builder-tools { flex-wrap:wrap; }

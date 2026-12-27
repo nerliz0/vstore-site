@@ -991,16 +991,37 @@
     return item;
   }
 
+  function foldable(card, field, fallback) {
+    var toggle = copyButton("", function () { card.fold(!card.classList.contains("folded")); });
+    toggle.classList.add("fold-toggle");
+    card.fold = function (closed) {
+      card.classList.toggle("folded", closed);
+      toggle.setAttribute("aria-expanded", String(!closed));
+      toggle.textContent = closed ? "▸ " + (card.querySelector(field).value.trim() || fallback) +
+        " · позиций " + card.querySelectorAll("[data-price-row]").length : "▾ Свернуть";
+    };
+    card.prepend(toggle);
+    card.fold(false);
+  }
+
+  function addEdition(target) {
+    var card = appendPriceGroup({edition:true, title:"", rows:[["",""]]},target);
+    var input = card.querySelector("[data-group-title]");
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+    input.focus();
+  }
+
   function appendPriceGroup(group, parent) {
     var target = parent || pricesList;
     var card = createElement("section", "admin-builder-card");
     var head = createElement("div", "admin-builder-card__head");
-    var titleLabel = createInput("Название группы", group && group.title, "Основные позиции", "groupTitle");
+    var titleLabel = createInput(group?.edition ? "Название издания" : "Название группы", group && group.title, group?.edition ? "Например, Essential" : "Основные позиции", "groupTitle");
     var addRow = createElement("button", "admin-mini-button", "Добавить строку");
     var rows = createElement("div", "admin-stack");
 
     card.dataset.builderCard = "";
     card.dataset.priceGroup = "";
+    if (group?.edition) card.dataset.edition = "";
     rows.dataset.priceRows = "";
     addRow.type = "button";
     addRow.addEventListener("click", function () {
@@ -1024,7 +1045,7 @@
     card.appendChild(rows);
     var tools = createElement("div", "group-tools");
     tools.appendChild(copyButton("Дублировать группу", function () {
-      var clone = appendPriceGroup({ title: titleLabel.querySelector("input").value + " (копия)", recipient: preset.value }, target);
+      var clone = appendPriceGroup({ edition:group?.edition, title: titleLabel.querySelector("input").value + " (копия)", recipient: preset.value }, target);
       card.after(clone);
       var dest = clone.querySelector("[data-price-rows]");
       dest.replaceChildren();
@@ -1044,6 +1065,7 @@
     head.after(tools);
     asArray(group && group.rows).forEach(function (row) { appendPriceRow(rows, row); });
     if (!asArray(group && group.rows).length) appendPriceRow(rows, ["", ""]);
+    foldable(card, "[data-group-title]", group?.edition ? "Издание" : "Группа");
     target.appendChild(card);
     return card;
   }
@@ -1081,6 +1103,8 @@
     head.appendChild(createInput("Название", region && region.name, "Турция", "regionName"));
     head.appendChild(createInput("Валюта", region && region.currency, "TRY", "regionCurrency"));
     tools.appendChild(addGroup);
+    tools.appendChild(copyButton("+ Издание", function () { addEdition(groups); }));
+    workspace.moveControls(card, tools);
     tools.appendChild(visibilityButton(card, "регион", region?.hidden));
     tools.appendChild(createRemoveButton("Удалить регион"));
     card.appendChild(head);
@@ -1090,6 +1114,7 @@
     if (!asArray(region && region.prices).length) {
       appendPriceGroup({ title: "Прайс", rows: [["", ""]] }, groups);
     }
+    foldable(card, "[data-region-name]", "Регион");
     regionsList.appendChild(card);
   }
 
@@ -1159,7 +1184,10 @@
           })
           .filter(function (row) { return row[0] || row[1]; });
         var recipient = group.querySelector("[data-recipient]").value;
-        return recipient && recipient !== "auto" ? { title: title, recipient: recipient, rows: rows } : { title: title, rows: rows };
+        var result = {title:title, rows:rows};
+        if (recipient && recipient !== "auto") result.recipient = recipient;
+        if (group.hasAttribute("data-edition")) result.edition = true;
+        return result;
       })
       .filter(function (group) { return group.rows.length; });
   }
@@ -1547,6 +1575,19 @@
     try {
       if (!form.elements.slug.value.trim() || !form.elements.title.value.trim()) throw new Error("Укажите название и адрес товара.");
 
+      for (const edition of form.querySelectorAll("[data-edition]")) {
+        var title = edition.querySelector("[data-group-title]").value.trim();
+        var parent = edition.parentElement;
+        var duplicate = Array.from(parent.children).some(other => other !== edition && other.hasAttribute("data-edition") &&
+          other.querySelector("[data-group-title]").value.trim().toLowerCase() === title.toLowerCase());
+        if (!title || duplicate || !Array.from(edition.querySelectorAll("[data-price-name]")).some(input => input.value.trim())) {
+          showPage(form,"prices");
+          edition.closest("[data-region]")?.fold(false);
+          edition.fold(false);
+          edition.scrollIntoView({block:"center"});
+          throw new Error("Укажите уникальное название издания и хотя бы одну позицию.");
+        }
+      }
       var variants = form.querySelectorAll("[data-price-row]");
       for (var variant of variants) {
         if ((variant.querySelector("[data-price-image]").value.trim() || variant.querySelector("input[type=file]").files.length) &&
@@ -1987,6 +2028,12 @@
   var addDetail = document.querySelector("[data-add-detail]");
   if (addDetail) addDetail.addEventListener("click", function () { appendDetail(""); });
 
+  document.querySelector("[data-new-edition]")?.addEventListener("click", () => addEdition(pricesList));
+  for (const [selector,closed] of [["[data-fold-all]",true],["[data-expand-all]",false]]) {
+    document.querySelector(selector)?.addEventListener("click", function () {
+      form.querySelectorAll("[data-region],[data-price-group]").forEach(card => card.fold(closed));
+    });
+  }
   var addPriceGroup = document.querySelector("[data-add-price-group]");
   if (addPriceGroup) addPriceGroup.addEventListener("click", function () {
     appendPriceGroup({ title: "Прайс", rows: [["", ""]] }, pricesList);

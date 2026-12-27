@@ -178,6 +178,7 @@
       item.setAttribute("aria-pressed", "false");
       name.className = "pack-name";
       name.textContent = row[0];
+      item.dataset.optionName = group.edition ? group.title + " · " + row[0] : row[0];
       price.textContent = row[1];
       check.className = "pack-check";
       check.setAttribute("aria-hidden", "true");
@@ -190,7 +191,7 @@
         item.appendChild(badge);
       }
       item.addEventListener("click", function () {
-        selectPrice(item, row[0], row[1], row[2], preset);
+        selectPrice(item, item.dataset.optionName, row[1], row[2], preset);
       });
       list.appendChild(item);
     });
@@ -228,9 +229,38 @@
   function renderPriceGroups(groups) {
     if (!prices) return;
     prices.replaceChildren();
-    (groups || []).forEach(function (group) {
-      prices.appendChild(createPriceGroup(group));
-    });
+    groups = groups || [];
+    var editions = groups.filter(group => group.edition);
+    if (editions.length) {
+      var picker = document.createElement("section");
+      var heading = document.createElement("h3");
+      heading.textContent = "Выберите издание";
+      var tabs = document.createElement("div");
+      tabs.className = "edition-tabs";
+      picker.append(heading,tabs);
+      prices.appendChild(picker);
+      var blocks = editions.map(createPriceGroup);
+      blocks.forEach(function (block,i) {
+        var tab = document.createElement("button");
+        tab.type = "button";
+        tab.textContent = editions[i].title;
+        block.querySelector("h3").textContent = "Выберите вариант";
+        block.editionTab = tab;
+        tab.onclick = function () {
+          if (!block.hidden) return;
+          clearSelection();
+          blocks.forEach(function (other) {
+            other.hidden = other !== block;
+            other.editionTab.setAttribute("aria-pressed", String(other === block));
+          });
+        };
+        block.hidden = i !== 0;
+        tab.setAttribute("aria-pressed",String(i === 0));
+        tabs.appendChild(tab);
+        prices.appendChild(block);
+      });
+    }
+    groups.filter(group => !group.edition).forEach(group => prices.appendChild(createPriceGroup(group)));
   }
 
   function selectRegion(region, button) {
@@ -526,9 +556,10 @@
       regionList.children[index].click();
     }
     var card = Array.from(prices.querySelectorAll(".product-price-item")).find(function (entry) {
-      return entry.querySelector(".pack-name").textContent === item.optionName;
+      return entry.dataset.optionName === item.optionName;
     });
     if (!card) return false;
+    card.closest(".product-price-group").editionTab?.click();
     card.click();
     setQuantity(Number(item.quantity) || 1);
     card.scrollIntoView({block:"center"});

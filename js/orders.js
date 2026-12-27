@@ -30,7 +30,7 @@
       if (product.title !== item.title || product.slug === "steam") return false;
       const groups = product.regions?.length
         ? product.regions.find(region => region.name === item.region)?.prices : product.prices;
-      return groups?.flatMap(group => group.rows).filter(row => row[0] === item.option).length === 1;
+      return groups?.flatMap(group => group.rows.filter(row => (group.edition ? group.title + " · " + row[0] : row[0]) === item.option)).length === 1;
     });
     if (matches.length !== 1) return;
     const link = node("a","Повторить покупку →","order-repeat");
